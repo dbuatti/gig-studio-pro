@@ -133,7 +133,7 @@ const ReaderPreview: React.FC<ReaderPreviewProps> = ({ song, onExit }) => {
 
   useEffect(() => {
     if (showTwoPages && pdfCurrentPage % 2 === 0) setPdfCurrentPage((p) => Math.max(1, p - 1));
-  }, [showTwoPages]);
+  }, [showTwoPages, pdfCurrentPage]);
 
   const fitPdf = useCallback(async (pdf: PDFDocumentProxy, container: HTMLDivElement, pageNumber: number, twoPage: boolean) => {
     if (!container || !pdf) return;
@@ -167,13 +167,20 @@ const ReaderPreview: React.FC<ReaderPreviewProps> = ({ song, onExit }) => {
   }, [pdfDocument, pdfCurrentPage, showTwoPages, fitPdf]);
 
   const goPrevPage = useCallback(() => {
+    const start = showTwoPages && pdfCurrentPage % 2 === 0 ? pdfCurrentPage - 1 : pdfCurrentPage;
     const step = showTwoPages ? 2 : 1;
-    setPdfCurrentPage((p) => (p > 1 ? Math.max(1, p - step) : p));
-  }, [showTwoPages]);
+    const prev = start - step;
+    if (prev < 1) return;
+    setPdfCurrentPage(prev);
+  }, [pdfCurrentPage, showTwoPages]);
   const goNextPage = useCallback(() => {
+    const num = pdfNumPages || 1;
+    const start = showTwoPages && pdfCurrentPage % 2 === 0 ? pdfCurrentPage - 1 : pdfCurrentPage;
     const step = showTwoPages ? 2 : 1;
-    setPdfCurrentPage((p) => (pdfNumPages && p < pdfNumPages ? Math.min(p + step, pdfNumPages) : p));
-  }, [pdfNumPages, showTwoPages]);
+    const next = start + step;
+    if (next > num) return;
+    setPdfCurrentPage(next);
+  }, [pdfCurrentPage, pdfNumPages, showTwoPages]);
 
   const navigatedRef = useRef(false);
   const bind = useDrag(({ first, down, movement: [mx], direction: [dx], velocity: [vx], cancel }) => {

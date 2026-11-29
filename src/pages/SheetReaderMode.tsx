@@ -548,17 +548,58 @@ const SheetReaderMode: React.FC = () => {
     }
   }, [allSongs, stopPlayback]);
 
+  // Page navigation that respects the two-page spread: in spread mode we move
+  // by whole spreads (2 pages) starting on an odd page, and only advance to
+  // the next/previous song once the last/first spread has been passed. This
+  // prevents pages being skipped or the reader getting stuck on a trailing
+  // page (which previously happened when an even page became the spread start).
+  const handlePageNext = useCallback(() => {
+    if (selectedChartType === 'chords') { handleNext(); return; }
+    const num = pdfNumPages || 1;
+    const start = (showTwoPages && pdfCurrentPage % 2 === 0) ? pdfCurrentPage - 1 : pdfCurrentPage;
+    const step = showTwoPages ? 2 : 1;
+    const next = start + step;
+    if (next > num) {
+      handleNext();
+    } else {
+      setPdfCurrentPage(next);
+    }
+  }, [selectedChartType, pdfCurrentPage, pdfNumPages, showTwoPages, handleNext]);
+
+  const handlePagePrev = useCallback(() => {
+    if (selectedChartType === 'chords') { handlePrev(); return; }
+    const start = (showTwoPages && pdfCurrentPage % 2 === 0) ? pdfCurrentPage - 1 : pdfCurrentPage;
+    const step = showTwoPages ? 2 : 1;
+    const prev = start - step;
+    if (prev < 1) {
+      handlePrev();
+    } else {
+      setPdfCurrentPage(prev);
+    }
+  }, [selectedChartType, pdfCurrentPage, showTwoPages, handlePrev]);
+
+  // Keep link jumps aligned to the spread so the target page is always visible.
+  const handleNavigateToPage = useCallback((pageNumber: number, _x?: number, _y?: number) => {
+    let p = pageNumber || 1;
+    if (p < 1) p = 1;
+    if (pdfNumPages && p > pdfNumPages) p = pdfNumPages;
+    if (showTwoPages && p % 2 === 0) p = Math.max(1, p - 1);
+    setPdfCurrentPage(p);
+  }, [pdfNumPages, showTwoPages]);
+
   const toggleZenMode = useCallback(() => {
     setIsZenMode(prev => !prev);
     setIsAudioPlayerVisible(isZenMode);
   }, [isZenMode]);
 
   const showTwoPages = useMemo(() => {
+    // Phones always use the minimal single-page reader, even in landscape.
+    if (isMobile) return false;
     if (isPortrait) return false;
     if (typeof window === 'undefined') return false;
     if (window.innerWidth < 800) return false;
     return selectedChartType === 'pdf' || selectedChartType === 'leadsheet';
-  }, [isPortrait, selectedChartType]);
+  }, [isMobile, isPortrait, selectedChartType]);
 
   const calculatePdfScale = useCallback(async (pdf: PDFDocumentProxy, container: HTMLDivElement, pageNumber: number, twoPage: boolean) => {
     if (!container || !pdf) return;
@@ -601,16 +642,17 @@ const SheetReaderMode: React.FC = () => {
     }
   }, [pdfNumPages, pdfCurrentPage]);
 
-  // Keep the first page of a spread on an odd page when switching to two-page view.
+  // Keep the first page of a spread on an odd page in two-page view, both when
+  // the view toggles and whenever the current page changes (e.g. restored
+  // sessions, link jumps), so spreads never start on an even page.
   useEffect(() => {
     if (showTwoPages && pdfCurrentPage % 2 === 0) {
       setPdfCurrentPage((p) => Math.max(1, p - 1));
     }
-  }, [showTwoPages]);
+  }, [showTwoPages, pdfCurrentPage]);
 
-  const bind = useDrag(({ first, last, down, movement: [mx], direction: [dx], velocity: [vx], cancel }) => {
+  const bind = useDrag(({ first, down, movement: [mx], direction: [dx], velocity: [vx], cancel }) => {
     if (first) navigatedRef.current = false;
-    if (last) navigatedRef.current = false;
     if (!down || navigatedRef.current) return;
     const isFastSwipe = Math.abs(vx) > 0.15;
     const isLongSwipe = Math.abs(mx) > swipeThreshold;
@@ -618,16 +660,15 @@ const SheetReaderMode: React.FC = () => {
       navigatedRef.current = true;
       lastSwipeAtRef.current = Date.now();
       if (typeof cancel === 'function') cancel();
-      const step = showTwoPages ? 2 : 1;
       if (dx < 0) {
-        if (selectedChartType === 'chords') handleNext();
-        else if (pdfCurrentPage < (pdfNumPages || 1)) setPdfCurrentPage(prev => Math.min(prev + step, pdfNumPages || 1));
-        else handleNext();
+        handlePageNext();
       } else {
-        if (selectedChartType === 'chords') handlePrev();
-        else if (pdfCurrentPage > 1) setPdfCurrentPage(prev => Math.max(1, prev - step));
-        else handlePrev();
+        handlePagePrev();
       }
+      // Guarantee the guard resets even if the gesture's `last` event is
+      // dropped (some browsers skip it after cancel()), which previously left
+      // every subsequent swipe ignored and made pages appear to be skipped.
+      window.setTimeout(() => { navigatedRef.current = false; }, 300);
     }
   }, { threshold: 5, filterTaps: true, axis: 'x' });
 
@@ -656,20 +697,17 @@ const SheetReaderMode: React.FC = () => {
       if (target && (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target instanceof HTMLButtonElement || target instanceof HTMLAnchorElement || target.isContentEditable)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (selectedChartType !== 'pdf' && selectedChartType !== 'leadsheet') return;
-      const step = showTwoPages ? 2 : 1;
       if (e.key === 'ArrowRight') {
         e.preventDefault();
-        if (pdfCurrentPage < (pdfNumPages || 1)) setPdfCurrentPage((p) => Math.min(p + step, pdfNumPages || 1));
-        else handleNext();
+        handlePageNext();
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        if (pdfCurrentPage > 1) setPdfCurrentPage((p) => Math.max(1, p - step));
-        else handlePrev();
+        handlePagePrev();
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [selectedChartType, pdfCurrentPage, pdfNumPages, showTwoPages, handleNext, handlePrev]);
+  }, [selectedChartType, pdfCurrentPage, pdfNumPages, showTwoPages, handlePageNext, handlePagePrev]);
 
   if (initialLoading) return <div className="h-screen bg-slate-950 flex items-center justify-center"><Loader2 className="w-12 h-12 animate-spin text-indigo-500" /></div>;
 
@@ -848,7 +886,7 @@ const SheetReaderMode: React.FC = () => {
                     </div>
                   )}
                   <div className="absolute inset-0 z-30 pointer-events-none" ref={overlayWrapperRef}> 
-                    <LinkDisplayOverlay links={links} currentPage={pdfCurrentPage} onNavigateToPage={setPdfCurrentPage} onLinkDeleted={fetchLinks} isEditingMode={isEditingLinksMode} onEditLink={() => {}} pageContainerRef={pageRef} pdfScale={pdfScale || 1} overlayWrapperRef={overlayWrapperRef} />
+                    <LinkDisplayOverlay links={links} currentPage={pdfCurrentPage} onNavigateToPage={handleNavigateToPage} onLinkDeleted={fetchLinks} isEditingMode={isEditingLinksMode} onEditLink={() => {}} pageContainerRef={pageRef} pdfScale={pdfScale || 1} overlayWrapperRef={overlayWrapperRef} />
                   </div>
                 </div>
               )
