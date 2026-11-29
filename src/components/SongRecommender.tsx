@@ -79,7 +79,7 @@ const SongRecommender: React.FC<SongRecommenderProps> = ({ currentSongs, reperto
           </div>
           <div>
             <h3 className="text-sm font-black uppercase tracking-tight text-indigo-400">Smart Recommendations</h3>
-            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">AI-Powered Setlist Expansion</p>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">AI-Powered Setlist Expansion</p>
           </div>
         </div>
         <Button 
@@ -136,7 +136,7 @@ const SongRecommender: React.FC<SongRecommenderProps> = ({ currentSongs, reperto
 
       {!isLoading && recommendations.length === 0 && (
         <div className="py-8 text-center">
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
             Click "Get Suggestions" to find the perfect tracks for this set.
           </p>
         </div>

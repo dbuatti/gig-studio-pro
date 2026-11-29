@@ -378,27 +378,27 @@ const RepertoireView: React.FC<RepertoireViewProps> = ({
                     return (
                       <TableRow
                         key={song.id}
-                        role="button"
-                        tabIndex={0}
                         onClick={() => onEditSong(song, 'details')}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            onEditSong(song, 'details');
-                          }
-                        }}
                         className={cn(
                           "transition-all group relative cursor-pointer h-[48px] border-b border-white/[0.03]",
-                          "hover:bg-white/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-studio-primary"
+                          "hover:bg-white/[0.02]"
                         )}
                       >
                         <TableCell className="py-1.5 px-3 text-left min-w-0">
                           <div className="flex items-center gap-2 min-w-0">
-                            <h4 className="text-[13px] font-bold tracking-tight leading-none flex items-center gap-1.5 text-white truncate max-w-[260px]">
-                              {song.name}
-                              {isProcessing && <CloudDownload className="w-3 h-3 text-indigo-500 animate-bounce shrink-0" />}
-                              {isExtractionFailed && <AlertTriangle className="w-3 h-3 text-red-500 shrink-0" />}
-                            </h4>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onEditSong(song, 'details');
+                              }}
+                              className="h-11 min-w-0 max-w-[260px] justify-start gap-1.5 rounded-lg px-0 text-[13px] font-bold leading-none tracking-tight text-white hover:bg-transparent hover:text-white"
+                            >
+                              <span className="truncate">{song.name}</span>
+                              {isProcessing && <CloudDownload className="w-3 h-3 text-indigo-500 animate-bounce shrink-0" aria-hidden="true" />}
+                              {isExtractionFailed && <AlertTriangle className="w-3 h-3 text-red-500 shrink-0" aria-hidden="true" />}
+                            </Button>
                             <TooltipProvider>
                               <Tooltip>
                                 <TooltipTrigger asChild>
@@ -414,7 +414,7 @@ const RepertoireView: React.FC<RepertoireViewProps> = ({
                           </div>
                         </TableCell>
                         <TableCell className="py-1.5 px-3 text-center">
-                          <div className="flex items-center justify-center">
+                          <div className="flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
                             <ReaderStatusChip song={song} />
                           </div>
                         </TableCell>
@@ -436,23 +436,24 @@ const RepertoireView: React.FC<RepertoireViewProps> = ({
                         </TableCell>
                         <TableCell className="py-1.5 px-3 text-right pr-3 w-40">
                           <div className="flex items-center justify-end gap-0.5">
-                            <SetlistMultiSelector
-                              songMasterId={song.id}
-                              allSetlists={allSetlists}
-                              songToAssign={song}
-                              onUpdateSetlistSongs={onUpdateSetlistSongs}
-                            />
-                            <IconButton aria-label={`Edit ${song.name}`} compact onClick={(e) => { e.stopPropagation(); onEditSong(song); }} className="hover:bg-indigo-500/10 hover:text-indigo-400">
+                            <div onClick={(e) => e.stopPropagation()}>
+                              <SetlistMultiSelector
+                                songMasterId={song.id}
+                                allSetlists={allSetlists}
+                                songToAssign={song}
+                                onUpdateSetlistSongs={onUpdateSetlistSongs}
+                              />
+                            </div>
+                            <IconButton aria-label={`Edit ${song.name}`} onClick={(e) => { e.stopPropagation(); onEditSong(song); }} className="size-11 md:size-11 hover:bg-indigo-500/10 hover:text-indigo-400">
                               <Edit3 className="h-4 w-4" />
                             </IconButton>
                             <IconButton
                               aria-label={`Delete ${song.name}`}
-                              compact
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setDeleteConfirmId(song.id);
                               }}
-                              className="hover:bg-red-500/10 hover:text-red-400"
+                              className="size-11 md:size-11 hover:bg-red-500/10 hover:text-red-400"
                             >
                               <Trash2 className="h-4 w-4" />
                             </IconButton>

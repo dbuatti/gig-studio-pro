@@ -46,6 +46,8 @@
     --studio-warning: 32 90% 35%;
     --studio-danger: 0 72% 45%;
     --studio-info: 217 85% 45%;
+    --studio-play: 142 72% 32%;
+    --studio-shuffle: 226 85% 58%;
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
@@ -98,6 +100,8 @@
     --studio-warning: 38 92% 63%;
     --studio-danger: 0 84% 68%;
     --studio-info: 213 94% 68%;
+    --studio-play: 142 69% 45%;
+    --studio-shuffle: 226 85% 68%;
 
     --sidebar-background: 240 5.9% 10%;
     --sidebar-foreground: 240 4.8% 95.9%;
@@ -156,6 +160,37 @@
 
   .studio-eyebrow {
     @apply text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-studio-muted;
+  }
+
+  .studio-focus {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-primary focus-visible:ring-offset-2 focus-visible:ring-offset-studio-background;
+  }
+
+  .studio-tap {
+    @apply inline-flex min-h-tap min-w-tap items-center justify-center rounded-xl transition-colors;
+  }
+
+  .studio-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--studio-border)) transparent;
+    overscroll-behavior: contain;
+  }
+
+  .performance-stage {
+    --stage-background: 0 0% 2%;
+    --stage-surface: 222 47% 7%;
+    --stage-foreground: 0 0% 100%;
+    --stage-muted: 215 20% 78%;
+    --stage-border: 215 20% 42%;
+    background: hsl(var(--stage-background));
+    color: hsl(var(--stage-foreground));
+    color-scheme: dark;
+  }
+
+  .performance-stage button:focus-visible,
+  .performance-stage a:focus-visible {
+    outline-color: #ffffff;
+    outline-offset: 3px;
   }
 }
 

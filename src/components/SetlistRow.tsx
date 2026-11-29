@@ -14,8 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import SetlistMultiSelector from './SetlistMultiSelector';
 import MasteryRating from './MasteryRating';
 import ReaderStatusChip from './ReaderStatusChip';
-import { supabase } from '@/integrations/supabase/client';
-import { showSuccess, showError } from '@/utils/toast';
+import { showSuccess } from '@/utils/toast';
 import { ReadinessBadge } from '@/components/ui/readiness-badge';
 import { IconButton } from '@/components/ui/icon-button';
 import { songAudioUrl } from '@/utils/playbackQueue';
@@ -150,22 +149,22 @@ const SetlistRow: React.FC<SetlistRowProps> = ({
         </div>
       </td>
 
-      <td className="px-3 text-center w-14">
+      <td className="px-2 text-center w-28">
         {isReorderingEnabled && (
-          <div className="flex flex-col items-center justify-center gap-px">
+          <div className="flex items-center justify-center gap-1">
             <button
-              className="h-5 w-5 flex items-center justify-center text-slate-500 hover:text-indigo-400 transition-colors rounded"
+              className="studio-focus inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-white/5 hover:text-indigo-400"
               onClick={(e) => { e.stopPropagation(); handleMove(song.id, 'up'); }}
-              aria-label="Move song up"
+              aria-label={`Move ${song.name} up within its set`}
             >
-              <ChevronUp className="w-3.5 h-3.5" />
+              <ChevronUp className="w-4 h-4" />
             </button>
             <button
-              className="h-5 w-5 flex items-center justify-center text-slate-500 hover:text-indigo-400 transition-colors rounded"
+              className="studio-focus inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-white/5 hover:text-indigo-400"
               onClick={(e) => { e.stopPropagation(); handleMove(song.id, 'down'); }}
-              aria-label="Move song down"
+              aria-label={`Move ${song.name} down within its set`}
             >
-              <ChevronDown className="w-3.5 h-3.5" />
+              <ChevronDown className="w-4 h-4" />
             </button>
           </div>
         )}
@@ -180,7 +179,7 @@ const SetlistRow: React.FC<SetlistRowProps> = ({
               <button
                 onClick={(e) => e.stopPropagation()}
                 className={cn(
-                  "font-mono font-black text-[10px] px-2 py-0.5 rounded-lg flex items-center gap-1 leading-none border transition-all hover:scale-105 active:scale-95",
+                  "studio-focus min-h-11 font-mono font-black text-[10px] px-3 rounded-xl flex items-center gap-1 leading-none border transition-all hover:scale-105 active:scale-95",
                   song.isKeyConfirmed ? "bg-emerald-600 text-white border-emerald-400" : "bg-indigo-600 text-white border-indigo-400"
                 )}
               >
@@ -240,15 +239,10 @@ const SetlistRow: React.FC<SetlistRowProps> = ({
                   {[1, 2, 3, 4, 99].filter(n => n !== currentGroup).map(num => (
                     <DropdownMenuItem
                       key={num}
-                      onClick={async (e) => {
+                      onClick={(e) => {
                         e.stopPropagation();
-                        try {
-                          await supabase.from('setlist_songs').update({ set_group: num }).eq('id', song.id);
-                          showSuccess(`Moved to ${getSetLabel(num)}`);
-                          onUpdateSong(song.id, { set_group: num });
-                        } catch (err) {
-                          showError("Failed to move set");
-                        }
+                        onUpdateSong(song.id, { set_group: num });
+                        showSuccess(`Moved to ${getSetLabel(num)}`);
                       }}
                       className="h-9 rounded-lg text-[10px] font-black uppercase"
                     >

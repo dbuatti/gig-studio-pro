@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { DragDropContext, Droppable, Draggable, DropResult } from 'react-beautiful-dnd';
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,9 @@ import SetlistRow from './SetlistRow';
 import SetlistMobileCard from './SetlistMobileCard';
 import SetlistControls from './SetlistControls';
 import { EmptyState } from '@/components/ui/empty-state';
+import InlineSetName from './InlineSetName';
+import { reorderById } from '@/utils/setlistGrouping';
+import { songAudioUrl } from '@/utils/playbackQueue';
 
 export interface UGChordsConfig {
   fontFamily: string;
@@ -157,6 +160,7 @@ interface SetlistManagerProps {
   onOpenWizard?: (song: SetlistSong) => void;
   onCompileSetSongs?: (groupNum: number) => void;
   onReshuffleSubset?: (groupNum: number) => void;
+  onRenameSet?: (groupNum: number, name: string) => Promise<void>;
   onRefresh?: () => Promise<void>;
   onAddSongs?: () => void;
   /** Unfiltered number of songs in the active setlist. */
@@ -194,6 +198,7 @@ const SetlistManager: React.FC<SetlistManagerProps> = ({
   onPlaySet,
   onCompileSetSongs,
   onReshuffleSubset,
+  onRenameSet,
   onRefresh,
   onAddSongs,
   onOpenWizard
@@ -210,6 +215,35 @@ const SetlistManager: React.FC<SetlistManagerProps> = ({
   const [suggesterGroup, setSuggesterGroup] = useState<number | null>(null);
   const [repoQuery, setRepoQuery] = useState('');
   const [repoAdding, setRepoAdding] = useState<string | null>(null);
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<number>>(() => new Set());
+
+  useEffect(() => {
+    if (!activeSetlistId) {
+      setCollapsedGroups(new Set());
+      return;
+    }
+    try {
+      const stored = localStorage.getItem(`gsp_collapsed_sets_${activeSetlistId}`);
+      setCollapsedGroups(new Set(stored ? JSON.parse(stored) as number[] : []));
+    } catch {
+      setCollapsedGroups(new Set());
+    }
+  }, [activeSetlistId]);
+
+  const toggleGroupCollapsed = (groupNum: number) => {
+    setCollapsedGroups((previous) => {
+      const next = new Set(previous);
+      if (next.has(groupNum)) next.delete(groupNum);
+      else next.add(groupNum);
+      if (activeSetlistId) localStorage.setItem(`gsp_collapsed_sets_${activeSetlistId}`, JSON.stringify([...next]));
+      return next;
+    });
+  };
+
+  const hasActiveFilters = Object.entries(activeFilters).some(([key, value]) =>
+    key === 'readiness' ? value !== 0 : value !== 'all'
+  );
+  const canReorder = (sortMode === 'manual' || sortMode === 'none') && !searchTerm && !hasActiveFilters && collapsedGroups.size === 0;
 
   const handleReshuffle = async (groupNum: number) => {
     if (onReshuffleSubset) {
@@ -342,69 +376,70 @@ const SetlistManager: React.FC<SetlistManagerProps> = ({
     return { needsFormat: chartIssueSongs.length, breakdown };
   }, [chartIssueSongs]);
 
+  const rebuildOrderedSongs = (groupNum: number, reorderedGroup: SetlistSong[]) =>
+    sortedSetGroups.flatMap((group) => group === groupNum ? reorderedGroup : groupedBySet[group] || []);
+
   const handleMove = (id: string, direction: 'up' | 'down') => {
-    if (sortMode !== 'manual' || searchTerm) return;
-    const index = processedSongs.findIndex(s => s.id === id);
+    if (!canReorder) return;
+    const song = processedSongs.find((item) => item.id === id);
+    if (!song) return;
+    const groupNum = song.set_group || 1;
+    const groupSongs = groupedBySet[groupNum] || [];
+    const index = groupSongs.findIndex((item) => item.id === id);
     if (index === -1) return;
     if (direction === 'up' && index === 0) return;
-    if (direction === 'down' && index === processedSongs.length - 1) return;
-    const newSongs = [...processedSongs];
+    if (direction === 'down' && index === groupSongs.length - 1) return;
     const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    [newSongs[index], newSongs[targetIndex]] = [newSongs[targetIndex], newSongs[index]];
-    onReorder(newSongs);
+    const reorderedGroup = reorderById(groupSongs, id, groupSongs[targetIndex].id);
+    onReorder(rebuildOrderedSongs(groupNum, reorderedGroup));
     showSuccess("Setlist reordered!");
   };
 
   const handleMoveToTop = (id: string) => {
-    if (sortMode !== 'manual' || searchTerm) return;
-    const index = processedSongs.findIndex(s => s.id === id);
-    if (index <= 0) return;
-    const newSongs = [...processedSongs];
-    const [songToMove] = newSongs.splice(index, 1);
-    newSongs.unshift(songToMove);
-    onReorder(newSongs);
+    if (!canReorder) return;
+    const song = processedSongs.find((item) => item.id === id);
+    if (!song) return;
+    const groupNum = song.set_group || 1;
+    const groupSongs = groupedBySet[groupNum] || [];
+    if (groupSongs.length === 0 || groupSongs[0].id === id) return;
+    const reorderedGroup = reorderById(groupSongs, id, groupSongs[0].id);
+    onReorder(rebuildOrderedSongs(groupNum, reorderedGroup));
     showSuccess("Song moved to top!");
   };
 
   const handleMoveToBottom = (id: string) => {
-    if (sortMode !== 'manual' || searchTerm) return;
-    const index = processedSongs.findIndex(s => s.id === id);
-    if (index === -1 || index === processedSongs.length - 1) return;
-    const newSongs = [...processedSongs];
-    const [songToMove] = newSongs.splice(index, 1);
-    newSongs.push(songToMove);
-    onReorder(newSongs);
+    if (!canReorder) return;
+    const song = processedSongs.find((item) => item.id === id);
+    if (!song) return;
+    const groupNum = song.set_group || 1;
+    const groupSongs = groupedBySet[groupNum] || [];
+    const last = groupSongs[groupSongs.length - 1];
+    if (!last || last.id === id) return;
+    const reorderedGroup = reorderById(groupSongs, id, last.id);
+    onReorder(rebuildOrderedSongs(groupNum, reorderedGroup));
     showSuccess("Song moved to bottom!");
   };
 
   const handleDragEnd = useCallback((result: DropResult) => {
     const { source, destination } = result;
-    if (!destination) return;
+    if (!destination || !canReorder) return;
     if (source.index === destination.index) return;
 
-    const flatSongs = sortedSetGroups.flatMap(g => groupedBySet[g] || []);
-    if (source.index >= flatSongs.length || destination.index >= flatSongs.length) return;
+    const flatSongs = sortedSetGroups.flatMap((group) => groupedBySet[group] || []);
+    const sourceSong = flatSongs[source.index];
+    const destinationSong = flatSongs[destination.index];
+    if (!sourceSong || !destinationSong) return;
 
-    const srcSong = flatSongs[source.index];
-    const srcGroup = processedSongs.find(s => s.id === srcSong.id)?.set_number;
-    const dstSong = flatSongs[destination.index];
-    const dstGroup = processedSongs.find(s => s.id === dstSong.id)?.set_number;
+    const sourceGroup = sourceSong.set_group || 1;
+    const destinationGroup = destinationSong.set_group || 1;
+    if (sourceGroup !== destinationGroup) return;
 
-    if (srcGroup !== dstGroup) return;
-
-    const [moved] = flatSongs.splice(source.index, 1);
-    flatSongs.splice(destination.index, 0, moved);
-
-    const newSongs: SetlistSong[] = [];
-    let cursor = 0;
-    for (const gn of sortedSetGroups) {
-      const count = (groupedBySet[gn] || []).length;
-      newSongs.push(...flatSongs.slice(cursor, cursor + count));
-      cursor += count;
-    }
-
+    const reorderedGroup = reorderById(groupedBySet[sourceGroup] || [], sourceSong.id, destinationSong.id);
+    const newSongs = sortedSetGroups.flatMap((group) =>
+      group === sourceGroup ? reorderedGroup : groupedBySet[group] || []
+    );
     onReorder(newSongs);
-  }, [groupedBySet, sortedSetGroups, processedSongs, onReorder]);
+  }, [canReorder, groupedBySet, sortedSetGroups, onReorder]);
 
   const getSetLabel = (group: number) => {
     if (activeSetlistId) {
@@ -624,17 +659,27 @@ const SetlistManager: React.FC<SetlistManagerProps> = ({
             <React.Fragment key={groupNum}>
               {hasMultipleSets && (
                 <div className="flex flex-col gap-2 py-3">
-                  <div className="flex items-center gap-4">
-                    <Badge className={cn(
-                      "h-8 px-5 rounded-full font-black uppercase tracking-widest text-[10px] gap-2.5",
-                      groupNum === 99 ? "bg-slate-800 text-slate-400 border-slate-700" : "bg-indigo-600 text-white"
-                    )}>
-                      {groupNum === 99 && <AlertTriangle className="w-3.5 h-3.5" />}
-                      {getSetLabel(groupNum)}
-                    </Badge>
-                    <div className="h-px flex-1 bg-white/5" />
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleGroupCollapsed(groupNum)}
+                      aria-expanded={!collapsedGroups.has(groupNum)}
+                      aria-controls={`mobile-set-${groupNum}`}
+                      className="studio-focus inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border border-studio-border bg-studio-raised px-2 text-studio-muted hover:text-white"
+                      aria-label={`${collapsedGroups.has(groupNum) ? 'Expand' : 'Collapse'} ${getSetLabel(groupNum)}`}
+                    >
+                      <ChevronDown className={cn("h-4 w-4 transition-transform", collapsedGroups.has(groupNum) && "-rotate-90")} />
+                      <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-black tabular-nums">{groupedBySet[groupNum]?.length || 0}</span>
+                    </button>
+                    {onRenameSet ? (
+                      <InlineSetName value={getSetLabel(groupNum)} onSave={(name) => onRenameSet(groupNum, name)} className="min-w-0 flex-1" />
+                    ) : (
+                      <Badge className={cn("h-8 px-4 rounded-full font-black uppercase tracking-widest text-[10px]", groupNum === 99 ? "bg-slate-800 text-slate-400" : "bg-indigo-600 text-white")}>
+                        {getSetLabel(groupNum)}
+                      </Badge>
+                    )}
                   </div>
-                  {groupNum !== 99 && (
+                  {!collapsedGroups.has(groupNum) && groupNum !== 99 && (
                     <div className="flex items-center gap-1.5 overflow-x-auto py-1 no-scrollbar">
                       <Button
                         variant="outline"
@@ -659,9 +704,10 @@ const SetlistManager: React.FC<SetlistManagerProps> = ({
                         size="sm"
                         onClick={() => onPlaySet?.(groupNum)}
                         className="h-11 px-3 rounded-xl text-[10px] font-bold uppercase tracking-wider text-rose-400 border-rose-500/20 bg-rose-500/5 hover:bg-rose-500/10 gap-1.5 shrink-0"
+                        aria-label={`Play ${groupedBySet[groupNum].filter(songAudioUrl).length} of ${groupedBySet[groupNum].length} tracks in ${getSetLabel(groupNum)}`}
                       >
                         <PlayCircle className="w-3 h-3" />
-                        Play
+                        Play {groupedBySet[groupNum].filter(songAudioUrl).length}/{groupedBySet[groupNum].length}
                       </Button>
                       <Button
                         variant="outline"
@@ -676,6 +722,8 @@ const SetlistManager: React.FC<SetlistManagerProps> = ({
                   )}
                 </div>
               )}
+              {!collapsedGroups.has(groupNum) && (
+                <div id={`mobile-set-${groupNum}`}>
               {groupedBySet[groupNum].map((song) => (
                 <SetlistMobileCard
                   key={song.id}
@@ -753,7 +801,7 @@ const SetlistManager: React.FC<SetlistManagerProps> = ({
                     variant="outline"
                     size="sm"
                     onClick={() => setSuggesterGroup(groupNum)}
-                    className="flex-1 h-9 rounded-xl text-[10px] font-bold uppercase tracking-wider text-indigo-400 border-indigo-500/20 bg-indigo-500/5 hover:bg-indigo-500/10 gap-1.5"
+                    className="flex-1 h-11 rounded-xl text-[10px] font-bold uppercase tracking-wider text-indigo-400 border-indigo-500/20 bg-indigo-500/5 hover:bg-indigo-500/10 gap-1.5"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     Discover
@@ -763,7 +811,7 @@ const SetlistManager: React.FC<SetlistManagerProps> = ({
                     size="sm"
                     disabled={reshufflingGroup === groupNum}
                     onClick={() => handleReshuffle(groupNum)}
-                    className="flex-1 h-9 rounded-xl text-[10px] font-bold uppercase tracking-wider text-emerald-400 border-emerald-500/20 bg-emerald-500/5 hover:bg-emerald-500/10 gap-1.5"
+                    className="flex-1 h-11 rounded-xl text-[10px] font-bold uppercase tracking-wider text-emerald-400 border-emerald-500/20 bg-emerald-500/5 hover:bg-emerald-500/10 gap-1.5"
                   >
                     {reshufflingGroup === groupNum ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -772,6 +820,8 @@ const SetlistManager: React.FC<SetlistManagerProps> = ({
                     )}
                     Reshuffle
                   </Button>
+                </div>
+              )}
                 </div>
               )}
             </React.Fragment>
@@ -806,7 +856,7 @@ const SetlistManager: React.FC<SetlistManagerProps> = ({
                       {sortMode === 'work' && <ChevronUp className="h-3 w-3" />}
                     </button>
                   </th>
-                  <th className="w-16 px-3 py-3 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-studio-muted">Order</th>
+                  <th className="w-28 px-3 py-3 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-studio-muted">Order</th>
                   <th className="w-32 px-3 py-3 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-studio-muted">Key</th>
                   <th className="w-44 px-3 py-3 text-right text-[10px] font-bold uppercase tracking-[0.16em] text-studio-muted">Actions</th>
                 </tr>
@@ -842,19 +892,30 @@ const SetlistManager: React.FC<SetlistManagerProps> = ({
                   sortedSetGroups.map(groupNum => (
                     <React.Fragment key={groupNum}>
                       {hasMultipleSets && (
-                        <tr className="bg-slate-900/60 border-y border-white/10">
-                          <td colSpan={10} className="py-4 px-10">
+                        <tr className="sticky top-12 z-10 border-y border-white/10 bg-slate-900/95 backdrop-blur-md">
+                          <td colSpan={10} className="py-3 px-6">
                             <div className="flex items-center justify-between gap-4">
-                              <div className="flex items-center gap-4">
-                                <Badge className={cn(
-                                  "h-8 px-5 rounded-full font-black uppercase tracking-widest text-[10px] gap-2.5",
-                                  groupNum === 99 ? "bg-slate-800 text-slate-400 border-slate-700" : "bg-indigo-600 text-white"
-                                )}>
-                                  {groupNum === 99 && <AlertTriangle className="w-3.5 h-3.5" />}
-                                  {getSetLabel(groupNum)}
-                                </Badge>
-                                
-                                {groupNum !== 99 && (
+                              <div className="flex min-w-0 items-center gap-3">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleGroupCollapsed(groupNum)}
+                                  aria-expanded={!collapsedGroups.has(groupNum)}
+                                  aria-controls={`desktop-set-${groupNum}`}
+                                  className="studio-focus inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-2 text-slate-400 hover:text-white"
+                                  aria-label={`${collapsedGroups.has(groupNum) ? 'Expand' : 'Collapse'} ${getSetLabel(groupNum)}`}
+                                >
+                                  <ChevronDown className={cn("h-4 w-4 transition-transform", collapsedGroups.has(groupNum) && "-rotate-90")} />
+                                  <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-black tabular-nums">{groupedBySet[groupNum]?.length || 0}</span>
+                                </button>
+                                {onRenameSet ? (
+                                  <InlineSetName value={getSetLabel(groupNum)} onSave={(name) => onRenameSet(groupNum, name)} className="min-w-0 max-w-[280px]" />
+                                ) : (
+                                  <Badge className={cn("h-8 px-4 rounded-full font-black uppercase tracking-widest text-[10px]", groupNum === 99 ? "bg-slate-800 text-slate-400" : "bg-indigo-600 text-white")}>
+                                    {getSetLabel(groupNum)}
+                                  </Badge>
+                                )}
+
+                                {!collapsedGroups.has(groupNum) && groupNum !== 99 && (
                                   <div className="flex items-center gap-2">
                                     <Button
                                       variant="ghost"
@@ -879,9 +940,10 @@ const SetlistManager: React.FC<SetlistManagerProps> = ({
                                       size="sm"
                                       onClick={() => onPlaySet?.(groupNum)}
                                       className="h-11 px-3 rounded-xl text-xs font-bold uppercase tracking-wider text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 gap-1.5 transition-all"
+                                      aria-label={`Play ${groupedBySet[groupNum].filter(songAudioUrl).length} of ${groupedBySet[groupNum].length} tracks in ${getSetLabel(groupNum)}`}
                                     >
                                       <PlayCircle className="w-3.5 h-3.5" />
-                                      Play Set
+                                      Play {groupedBySet[groupNum].filter(songAudioUrl).length}/{groupedBySet[groupNum].length}
                                     </Button>
                                     <Button
                                       variant="ghost"
@@ -900,23 +962,18 @@ const SetlistManager: React.FC<SetlistManagerProps> = ({
                           </td>
                         </tr>
                       )}
+                      {!collapsedGroups.has(groupNum) && (
+                        <>
                       {groupedBySet[groupNum].map((song, idx) => {
                         const songDragIdx = flatSongIndices.get(song.id) ?? 0;
                         return (
-                          <Draggable key={song.id} draggableId={song.id} index={songDragIdx}>
+                          <Draggable key={song.id} draggableId={song.id} index={songDragIdx} isDragDisabled={!canReorder}>
                           {(dragProvided, dragSnapshot) => (
                             <tr
+                              id={idx === 0 ? `desktop-set-${groupNum}` : undefined}
                               ref={dragProvided.innerRef}
                               {...dragProvided.draggableProps}
-                              role="button"
-                              tabIndex={0}
                               onClick={() => onEdit(song)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                  e.preventDefault();
-                                  onEdit(song);
-                                }
-                              }}
                               className={cn(
                                 "transition-colors cursor-pointer",
                                 dragSnapshot.isDragging ? "bg-indigo-500/10 z-50" : "",
@@ -924,13 +981,22 @@ const SetlistManager: React.FC<SetlistManagerProps> = ({
                                 getHeatmapClass(song)
                               )}
                             >
-                              <td className="py-3 px-3 w-8">
-                                <div
-                                  {...dragProvided.dragHandleProps}
-                                  className="cursor-grab active:cursor-grabbing text-slate-600 hover:text-slate-400 transition-colors"
-                                >
-                                  <GripVertical className="w-3.5 h-3.5" />
-                                </div>
+                              <td className="py-2 px-2 w-12 text-center">
+                                {canReorder ? (
+                                  <button
+                                    type="button"
+                                    {...dragProvided.dragHandleProps}
+                                    className="studio-focus inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-white/5 hover:text-indigo-300 active:cursor-grabbing"
+                                    aria-label={`Drag to reorder ${song.name} within ${getSetLabel(groupNum)}`}
+                                    title="Drag to reorder within this set"
+                                  >
+                                    <GripVertical className="h-4 w-4" />
+                                  </button>
+                                ) : (
+                                  <span className="inline-flex h-11 w-11 items-center justify-center text-slate-700" title="Expand all sets and clear filters to reorder">
+                                    <GripVertical className="h-4 w-4" />
+                                  </span>
+                                )}
                               </td>
                               <SetlistRow
                                 song={song}
@@ -947,7 +1013,7 @@ const SetlistManager: React.FC<SetlistManagerProps> = ({
                                 onRemove={onRemove}
                                 allSetlists={allSetlists}
                                 onUpdateSetlistSongs={onUpdateSetlistSongs}
-                                isReorderingEnabled={sortMode === 'manual' && !searchTerm}
+                                isReorderingEnabled={canReorder}
                                 handleMove={handleMove}
                                 handleMoveToTop={handleMoveToTop}
                                 handleMoveToBottom={handleMoveToBottom}
@@ -1025,7 +1091,7 @@ const SetlistManager: React.FC<SetlistManagerProps> = ({
                                 variant="outline"
                                 size="sm"
                                 onClick={() => setSuggesterGroup(groupNum)}
-                                className="h-9 px-4 rounded-xl text-xs font-bold uppercase tracking-wider text-indigo-400 border-indigo-500/20 bg-indigo-500/5 hover:bg-indigo-500/10 gap-2 transition-all"
+                                className="h-11 px-4 rounded-xl text-xs font-bold uppercase tracking-wider text-indigo-400 border-indigo-500/20 bg-indigo-500/5 hover:bg-indigo-500/10 gap-2 transition-all"
                               >
                                 <Sparkles className="w-4 h-4" />
                                 Discover for {getSetLabel(groupNum)}
@@ -1035,7 +1101,7 @@ const SetlistManager: React.FC<SetlistManagerProps> = ({
                                 size="sm"
                                 disabled={reshufflingGroup === groupNum}
                                 onClick={() => handleReshuffle(groupNum)}
-                                className="h-9 px-4 rounded-xl text-xs font-bold uppercase tracking-wider text-emerald-400 border-emerald-500/20 bg-emerald-500/5 hover:bg-emerald-500/10 gap-2 transition-all"
+                                className="h-11 px-4 rounded-xl text-xs font-bold uppercase tracking-wider text-emerald-400 border-emerald-500/20 bg-emerald-500/5 hover:bg-emerald-500/10 gap-2 transition-all"
                               >
                                 {reshufflingGroup === groupNum ? (
                                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -1049,7 +1115,7 @@ const SetlistManager: React.FC<SetlistManagerProps> = ({
                                 size="sm"
                                 disabled={isCleaningDuplicates}
                                 onClick={handleCleanDuplicates}
-                                className="h-9 px-4 rounded-xl text-xs font-bold uppercase tracking-wider text-amber-400 border-amber-500/20 bg-amber-500/5 hover:bg-amber-500/10 gap-2 transition-all"
+                                className="h-11 px-4 rounded-xl text-xs font-bold uppercase tracking-wider text-amber-400 border-amber-500/20 bg-amber-500/5 hover:bg-amber-500/10 gap-2 transition-all"
                               >
                                 {isCleaningDuplicates ? (
                                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -1061,6 +1127,8 @@ const SetlistManager: React.FC<SetlistManagerProps> = ({
                             </div>
                           </td>
                         </tr>
+                      )}
+                        </>
                       )}
                     </React.Fragment>
                   ))

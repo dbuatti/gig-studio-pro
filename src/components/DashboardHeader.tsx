@@ -37,7 +37,7 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 -mx-4 md:-mx-6 lg:-mx-8 px-4 md:px-6 lg:px-8 border-b border-studio-border bg-studio-bg/95 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 -mx-4 md:-mx-6 lg:-mx-8 px-4 md:px-6 lg:px-8 border-b border-studio-border bg-studio-background/95 backdrop-blur-xl">
       <div className="flex items-center justify-between gap-3 py-3 md:py-4">
         <div className="flex min-w-0 items-center gap-3 md:gap-4">
           <button

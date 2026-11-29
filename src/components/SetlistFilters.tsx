@@ -3,7 +3,7 @@
 import { safeJsonParse } from '@/utils/safeJson';
 import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { badgeVariants } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
 import { Input } from "@/components/ui/input";
 import {
@@ -94,8 +94,7 @@ const SetlistFilters: React.FC<SetlistFiltersProps> = ({ onFilterChange, activeF
     setPresetName("");
   };
 
-  const deletePreset = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const deletePreset = (id: string) => {
     const updated = presets.filter(p => p.id !== id);
     setPresets(updated);
     localStorage.setItem('gig_filter_presets', JSON.stringify(updated));
@@ -115,17 +114,21 @@ const SetlistFilters: React.FC<SetlistFiltersProps> = ({ onFilterChange, activeF
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-60 p-2 rounded-2xl bg-slate-950 border-white/10 text-white shadow-2xl">
               <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest text-slate-500 px-3 py-2">Quick Toggles</DropdownMenuLabel>
-              {presets.map(p => (
-                <DropdownMenuItem 
-                  key={p.id} 
-                  onClick={() => onFilterChange(p.filters)}
-                  className="flex items-center justify-between rounded-xl h-11 px-3 cursor-pointer hover:bg-white/5 group"
-                >
-                  <span className="text-xs font-bold uppercase">{p.name}</span>
-                  <button onClick={(e) => deletePreset(p.id, e)} className="p-1.5 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </DropdownMenuItem>
+              {presets.map((preset) => (
+                <React.Fragment key={preset.id}>
+                  <DropdownMenuItem
+                    onClick={() => onFilterChange(preset.filters)}
+                    className="rounded-xl h-11 px-3 cursor-pointer hover:bg-white/5"
+                  >
+                    <span className="text-xs font-bold uppercase">{preset.name}</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => deletePreset(preset.id)}
+                    className="rounded-xl h-9 px-3 text-[10px] font-bold uppercase text-slate-500 hover:bg-red-500/10 hover:text-red-400"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete {preset.name}
+                  </DropdownMenuItem>
+                </React.Fragment>
               ))}
               <DropdownMenuSeparator className="bg-white/5" />
               <DropdownMenuItem onClick={savePreset} className="text-indigo-400 font-black uppercase text-[9px] tracking-widest h-11 px-3 cursor-pointer hover:bg-indigo-600/10 gap-2.5">
@@ -210,15 +213,20 @@ const SetlistFilters: React.FC<SetlistFiltersProps> = ({ onFilterChange, activeF
             </span>
             {Object.entries(activeFilters).map(([key, val]) => {
               if (val === 'all' || (key === 'readiness' && val === 0)) return null;
+              const label = key.replace(/([A-Z])/g, ' $1');
               return (
-                <Badge 
+                <button
                   key={key}
-                  variant="secondary" 
-                  className="bg-indigo-600/10 text-indigo-400 border-indigo-500/20 text-[9px] font-black uppercase px-3 py-1 rounded-lg cursor-pointer hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/20 transition-all group"
+                  type="button"
+                  aria-label={`Remove ${label} filter: ${val}`}
+                  className={cn(
+                    badgeVariants({ variant: "secondary" }),
+                    "min-h-11 cursor-pointer bg-indigo-600/10 text-indigo-400 border-indigo-500/20 text-[9px] font-black uppercase px-3 py-1 rounded-lg hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/20 transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+                  )}
                   onClick={() => onFilterChange({ ...activeFilters, [key]: key === 'readiness' ? 0 : 'all' })}
                 >
-                  {key.replace(/([A-Z])/g, ' $1')}: {val} <X className="w-2.5 h-2.5 ml-2 opacity-40 group-hover:opacity-100" />
-                </Badge>
+                  {label}: {val} <X className="w-2.5 h-2.5 ml-2 opacity-40 group-hover:opacity-100" aria-hidden="true" />
+                </button>
               );
             })}
           </div>

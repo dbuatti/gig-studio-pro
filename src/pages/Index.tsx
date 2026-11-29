@@ -12,6 +12,7 @@ import { syncToMasterRepertoire, calculateReadiness } from '@/utils/repertoireSy
 import { filterSongs } from '@/utils/repertoireFilters';
 import { getPlayableSongs, partitionSongsByAudio } from '@/utils/playbackQueue';
 import { safeJsonParse } from '@/utils/safeJson';
+import { mapRepertoireRowToSetlistSong } from '@/utils/publicPages';
 import { DEFAULT_UG_CHORDS_CONFIG } from '@/utils/constants';
 import { autoVibeCheck } from '@/utils/vibeUtils';
 
@@ -29,7 +30,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 // Custom Components
-import SetlistManager, { SetlistSong, Setlist, EnergyZone } from '@/components/SetlistManager';
+import SetlistManager, { SetlistSong, Setlist } from '@/components/SetlistManager';
 import { FilterState, DEFAULT_FILTERS } from '@/components/SetlistFilters';
 import SetlistStats from '@/components/SetlistStats';
 import FloatingCommandDock from '@/components/FloatingCommandDock';
@@ -339,26 +340,10 @@ const Index = () => {
       const { data: setlistsData } = await supabase.from('setlists').select('*').eq('user_id', userId).order('created_at', { ascending: false });
       const { data: repertoireData } = await supabase.from('repertoire').select('*').eq('user_id', userId).order('title');
       
-      const mappedRepertoire: SetlistSong[] = (repertoireData || []).map(d => ({
-        id: d.id, master_id: d.id, name: d.title, artist: d.artist,
-        originalKey: d.original_key || 'TBC', targetKey: d.target_key || d.original_key || 'TBC',
-        pitch: d.pitch ?? 0, previewUrl: d.extraction_status === 'completed' && d.audio_url ? d.audio_url : d.preview_url,
-        youtubeUrl: d.youtube_url, ugUrl: d.ug_url, appleMusicUrl: d.apple_music_url, 
-        pdfUrl: d.pdf_url, leadsheetUrl: d.leadsheet_url, bpm: d.bpm, genre: d.genre,
-        isSyncing: false, isMetadataConfirmed: d.is_metadata_confirmed, isKeyConfirmed: d.is_key_confirmed,
-        notes: d.notes, lyrics: d.lyrics, resources: d.resources || [], user_tags: d.user_tags || [],
-        is_pitch_linked: d.is_pitch_linked ?? true, duration_seconds: d.duration_seconds,
-        key_preference: d.key_preference, is_active: d.is_active, fineTune: d.fineTune,
-        tempo: d.tempo, volume: d.volume, isApproved: d.is_approved, is_ready_to_sing: d.is_ready_to_sing,
-        preferred_reader: d.preferred_reader, ug_chords_text: d.ug_chords_text,
-        ug_chords_config: d.ug_chords_config || DEFAULT_UG_CHORDS_CONFIG,
-        is_ug_chords_present: d.is_ug_chords_present, highest_note_original: d.highest_note_original,
-        audio_url: d.audio_url, extraction_status: d.extraction_status,
-        energy_level: d.energy_level as EnergyZone,
-        comfort_level: d.comfort_level ?? 0,
-        needs_improvement: d.needs_improvement ?? false,
-        readiness_checklist: d.readiness_checklist || [],
-      }));
+      const mappedRepertoire: SetlistSong[] = (repertoireData || []).map((row) => {
+        const mapped = mapRepertoireRowToSetlistSong(row);
+        return { ...mapped, ug_chords_config: mapped.ug_chords_config || DEFAULT_UG_CHORDS_CONFIG };
+      });
       setMasterRepertoire(mappedRepertoire);
 
       // Batch-fetch all junction rows for these setlists in one query instead of N.
@@ -382,7 +367,10 @@ const Index = () => {
             const master = mappedRepertoire.find(r => r.id === j.song_id);
             if (master) songs.push({ ...master, id: j.id, master_id: master.id, isPlayed: j.isPlayed || false, set_group: j.set_group || 1, sort_order: j.sort_order });
           });
-        return { id: setlist.id, name: setlist.name, songs, time_goal: setlist.time_goal, set_names: setlist.set_names, stimulus_text: setlist.stimulus_text };
+        const setNames = setlist.set_names && typeof setlist.set_names === 'object' && !Array.isArray(setlist.set_names)
+          ? setlist.set_names as Record<string, string>
+          : {};
+        return { id: setlist.id, name: setlist.name, songs, time_goal: setlist.time_goal, set_names: setNames, stimulus_text: setlist.stimulus_text };
       });
       setAllSetlists(setlistsWithSongs);
       const exists = (id: string | null) => !!id && setlistsWithSongs.some(s => s.id === id);
@@ -567,6 +555,13 @@ const Index = () => {
       if (Object.keys(repertoireUpdates).length > 0) {
         await syncToMasterRepertoire(userId, [{ ...repertoireUpdates, id: song.master_id || song.id, name: song.name, artist: song.artist }]);
       }
+      if (typeof set_group === 'number') {
+        const { error } = await supabase
+          .from('setlist_songs')
+          .update({ set_group })
+          .eq('id', songId);
+        if (error) throw new Error(error.message || 'Unknown error');
+      }
       await fetchSetlistsAndRepertoire();
     } catch (err: unknown) { showError(`Update failed: ${err instanceof Error ? err.message : String(err)}`); }
   }, [activeSetlist, userId, fetchSetlistsAndRepertoire]);
@@ -730,6 +725,24 @@ const Index = () => {
     const list = allSetlists.find(s => s.id === id);
     if (!list) return;
     setRenameTarget({ id, currentName: list.name });
+  };
+
+  const handleRenameSetGroup = async (groupNum: number, name: string) => {
+    if (!activeSetlist || !activeSetlistId || !name.trim()) return;
+    const nextNames = { ...(activeSetlist.set_names || {}), [groupNum]: name.trim() };
+    try {
+      const { error } = await supabase
+        .from('setlists')
+        .update({ set_names: nextNames })
+        .eq('id', activeSetlistId);
+      if (error) throw new Error(error.message || 'Unknown error');
+      setAllSetlists((previous) => previous.map((setlist) =>
+        setlist.id === activeSetlistId ? { ...setlist, set_names: nextNames } : setlist
+      ));
+      showSuccess('Set name updated');
+    } catch (err: unknown) {
+      showError(`Failed to rename set: ${err instanceof Error ? err.message : String(err)}`);
+    }
   };
 
   const doRenameSetlist = async () => {
@@ -1084,7 +1097,7 @@ const Index = () => {
 
   if (loadError) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-studio-bg p-6">
+      <div className="flex min-h-screen items-center justify-center bg-studio-background p-6">
         <div className="max-w-md space-y-4 text-center">
           <h2 className="text-xl font-black tracking-tight text-studio-foreground">Couldn't load your workspace</h2>
           <p className="text-sm text-studio-muted">{loadError}</p>
@@ -1101,7 +1114,7 @@ const Index = () => {
   }
 
   return (
-    <div className="min-h-screen bg-studio-bg text-studio-foreground flex flex-col relative overflow-hidden">
+    <div className="min-h-screen bg-studio-background text-studio-foreground flex flex-col relative overflow-hidden">
       <div className="absolute top-0 left-0 w-full h-[420px] bg-gradient-to-b from-indigo-500/[0.06] to-transparent pointer-events-none" />
 
       <div className="flex-1 flex flex-col w-full max-w-[1600px] mx-auto p-4 md:p-6 lg:p-8 pb-32 md:pb-28 overflow-y-auto custom-scrollbar relative z-10">
@@ -1138,7 +1151,7 @@ const Index = () => {
                 type="button"
                 onClick={activeDashboardView === 'gigs' ? handlePlayWholeSet : handlePlayAll}
                 aria-label={activeDashboardView === 'gigs' ? 'Play all songs in this set' : 'Play all songs'}
-                className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/30 transition-all active:scale-95"
+                className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-emerald-700 text-white shadow-lg shadow-emerald-700/30 transition-all active:scale-95"
               >
                 <Play className="h-8 w-8 fill-current" />
                 <span className="text-xs font-black uppercase tracking-widest">
@@ -1226,8 +1239,9 @@ const Index = () => {
                   onSelect={(id) => { setActiveSetlistId(id); localStorage.setItem('active_setlist_id', id); }} 
                   onCreate={handleCreateSetlist} 
                   onDelete={handleDeleteSetlist} 
-                  onDuplicate={handleDuplicateSetlist} 
-                  onOpenGigPlanner={() => setIsGigPlannerOpen(true)} 
+                  onDuplicate={handleDuplicateSetlist}
+                  onRename={handleRenameSetlist}
+                  onOpenGigPlanner={() => setIsGigPlannerOpen(true)}
                   defaultSetlistId={defaultSetlistId}
                   onSetDefault={(id) => {
                     if (defaultSetlistId === id) {
@@ -1284,6 +1298,7 @@ const Index = () => {
                   onPlaySet={handlePlaySet}
                   onCompileSetSongs={handleCompileSetSongs}
                   onReshuffleSubset={handleReshuffleSubset}
+                  onRenameSet={handleRenameSetGroup}
                   onRefresh={fetchSetlistsAndRepertoire}
                   onAddSongs={() => setIsGlobalSearchOpen(true)}
                   onOpenWizard={(song) => { setWizardStandaloneSong(song); setIsWizardStandaloneOpen(true); }}

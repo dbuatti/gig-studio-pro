@@ -3,7 +3,7 @@
 import React from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Plus, ListMusic, MoreVertical, Trash2, Copy, Sparkles, Layers, ChevronDown, Star } from 'lucide-react';
+import { Plus, ListMusic, MoreVertical, Trash2, Copy, Sparkles, Layers, ChevronDown, Star, Edit3 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { cn } from '@/lib/utils';
 
@@ -14,6 +14,7 @@ interface SetlistSelectorProps {
   onCreate: () => void;
   onDelete: (id: string) => void;
   onDuplicate?: (id: string) => void;
+  onRename?: (id: string) => void;
   onOpenGigPlanner?: () => void;
   onOpenVariation?: () => void;
   defaultSetlistId?: string | null;
@@ -26,7 +27,8 @@ const SetlistSelector: React.FC<SetlistSelectorProps> = ({
   onSelect, 
   onCreate, 
   onDelete, 
-  onDuplicate, 
+  onDuplicate,
+  onRename,
   onOpenGigPlanner,
   onOpenVariation,
   defaultSetlistId,
@@ -46,7 +48,7 @@ const SetlistSelector: React.FC<SetlistSelectorProps> = ({
       </div>
       
       <Select value={currentId} onValueChange={onSelect}>
-        <SelectTrigger className="h-10 min-w-[160px] sm:min-w-[220px] border-none shadow-none focus:ring-0 text-sm font-black uppercase tracking-tight bg-transparent text-white hover:text-indigo-400 transition-colors">
+        <SelectTrigger aria-label="Active setlist" className="h-11 min-w-[160px] sm:min-w-[220px] border-none shadow-none focus:ring-0 text-sm font-black uppercase tracking-tight bg-transparent text-white hover:text-indigo-400 transition-colors">
           <SelectValue placeholder="Select Setlist" />
         </SelectTrigger>
         <SelectContent className="bg-slate-950 text-white border-white/10 rounded-2xl shadow-2xl">
@@ -67,6 +69,7 @@ const SetlistSelector: React.FC<SetlistSelectorProps> = ({
           size="sm"
           className="h-10 px-4 rounded-xl text-indigo-400 hover:bg-indigo-600/10 font-black uppercase tracking-widest text-[9px] gap-2.5 transition-all"
           onClick={onOpenGigPlanner}
+          aria-label="Open Gig Planner"
         >
           <Sparkles className="w-4 h-4" />
           <span className="hidden lg:inline">Gig Planner</span>
@@ -78,13 +81,14 @@ const SetlistSelector: React.FC<SetlistSelectorProps> = ({
           className="h-10 w-10 rounded-xl text-indigo-400 hover:bg-indigo-600/10 transition-all"
           onClick={onCreate}
           title="Create New Setlist"
+          aria-label="Create New Setlist"
         >
           <Plus className="w-5 h-5" />
         </Button>
         
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl text-slate-500 hover:bg-white/5 transition-all">
+            <Button variant="ghost" size="icon" className="h-11 w-11 rounded-xl text-slate-500 hover:bg-white/5 transition-all" aria-label="Setlist actions">
               <MoreVertical className="w-5 h-5" />
             </Button>
           </DropdownMenuTrigger>
@@ -108,6 +112,12 @@ const SetlistSelector: React.FC<SetlistSelectorProps> = ({
                 <DropdownMenuSeparator className="bg-white/5" />
               </>
             )}
+            <DropdownMenuItem
+              className="cursor-pointer font-bold uppercase text-[10px] h-11 rounded-xl"
+              onClick={() => onRename?.(currentId)}
+            >
+              <Edit3 className="w-4 h-4 mr-3" /> Rename Setlist
+            </DropdownMenuItem>
             <DropdownMenuItem 
               className="cursor-pointer font-bold uppercase text-[10px] h-11 rounded-xl" 
               onClick={() => onDuplicate?.(currentId)}

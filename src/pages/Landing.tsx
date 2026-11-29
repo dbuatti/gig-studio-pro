@@ -105,7 +105,7 @@ const Landing = () => {
       <section id="features" className="py-40 px-6 bg-background relative scroll-mt-20">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-24">
-            <h2 className="text-[10px] font-black uppercase tracking-[0.5em] text-indigo-500 mb-4">Professional Ecosystem</h2>
+            <h2 className="text-[10px] font-black uppercase tracking-[0.5em] text-indigo-400 mb-4">Professional Ecosystem</h2>
             <h3 className="text-4xl md:text-6xl font-black uppercase tracking-tight text-foreground">Built for the Stage</h3>
           </div>
           

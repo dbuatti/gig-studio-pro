@@ -157,7 +157,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose, onRefreshReper
                   </div>
                   <div>
                     <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Cloudflare R2</p>
-                    <Progress value={stats.r2Percent} className="h-1.5 mt-3 bg-emerald-900" />
+                    <Progress value={stats.r2Percent} aria-label="R2 storage usage" className="h-1.5 mt-3 bg-emerald-900" />
                   </div>
                 </div>
 
@@ -170,7 +170,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose, onRefreshReper
                   </div>
                   <div>
                     <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Legacy Supabase</p>
-                    <Progress value={stats.supabasePercent} className="h-1.5 mt-3 bg-amber-900" />
+                    <Progress value={stats.supabasePercent} aria-label="Supabase storage usage" className="h-1.5 mt-3 bg-amber-900" />
                   </div>
                 </div>
 
@@ -183,7 +183,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose, onRefreshReper
                   </div>
                   <div>
                     <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">iTunes Previews</p>
-                    <Progress value={stats.itunesPercent} className="h-1.5 mt-3 bg-indigo-900" />
+                    <Progress value={stats.itunesPercent} aria-label="iTunes storage usage" className="h-1.5 mt-3 bg-indigo-900" />
                   </div>
                 </div>
               </div>

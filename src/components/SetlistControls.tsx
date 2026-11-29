@@ -43,6 +43,7 @@ const SetlistControls: React.FC<SetlistControlsProps> = ({
           <Button 
             variant="ghost" size="sm" 
             onClick={() => setSortMode('none')}
+            aria-label="List order"
             className={cn(
               "h-11 px-4 text-[10px] font-black uppercase tracking-widest gap-2.5 shrink-0 rounded-xl transition-all",
               sortMode === 'none' ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/20" : "text-slate-500 hover:text-white"
@@ -53,6 +54,7 @@ const SetlistControls: React.FC<SetlistControlsProps> = ({
           <Button
             variant="ghost" size="sm"
             onClick={() => setSortMode('manual')}
+            aria-label="Manual order"
             className={cn(
               "h-11 px-4 text-[10px] font-black uppercase tracking-widest gap-2.5 shrink-0 rounded-xl transition-all",
               sortMode === 'manual' ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/20" : "text-slate-500 hover:text-white"
@@ -63,6 +65,7 @@ const SetlistControls: React.FC<SetlistControlsProps> = ({
           <Button
             variant="ghost" size="sm"
             onClick={onOpenSortModal}
+            aria-label="Open AI setlist sorting"
             className="h-11 px-4 text-[10px] font-black uppercase tracking-widest gap-2.5 shrink-0 rounded-xl text-indigo-400 hover:bg-indigo-600/10 transition-all"
           >
             <Sparkles className="w-4 h-4" /> <span className="hidden xs:inline">AI Sort</span>
@@ -71,6 +74,7 @@ const SetlistControls: React.FC<SetlistControlsProps> = ({
           <Button 
             variant="ghost" size="sm" 
             onClick={() => setSortMode(sortMode === 'ready' ? 'work' : 'ready')}
+            aria-label={sortMode === 'work' ? 'Sort by work needed' : 'Sort by readiness'}
             className={cn(
               "h-11 px-4 text-[10px] font-black uppercase tracking-widest gap-2.5 shrink-0 rounded-xl transition-all",
               (sortMode === 'ready' || sortMode === 'work') ? "bg-emerald-600 text-white shadow-lg shadow-emerald-500/20" : "text-slate-500 hover:text-white"
@@ -82,6 +86,7 @@ const SetlistControls: React.FC<SetlistControlsProps> = ({
           <Button 
             variant="ghost" size="sm" 
             onClick={() => setSortMode('energy-asc')}
+            aria-label="Sort by energy"
             className={cn(
               "h-11 px-4 text-[10px] font-black uppercase tracking-widest gap-2.5 shrink-0 rounded-xl transition-all",
               sortMode === 'energy-asc' ? "bg-purple-600 text-white shadow-lg shadow-purple-500/20" : "text-slate-500 hover:text-white"
@@ -95,7 +100,7 @@ const SetlistControls: React.FC<SetlistControlsProps> = ({
           onClick={() => setIsFilterOpen(!isFilterOpen)}
           className={cn(
             "h-12 px-6 text-[10px] font-black uppercase tracking-widest rounded-2xl gap-3 transition-all border shadow-xl",
-            isFilterOpen ? "bg-indigo-600 text-white border-indigo-400 shadow-indigo-600/30" : "bg-slate-900/50 text-slate-500 border-white/5 hover:text-white hover:bg-slate-800"
+            isFilterOpen ? "bg-indigo-600 text-white border-indigo-400 shadow-indigo-600/30" : "bg-slate-900/50 text-slate-400 border-white/5 hover:text-white hover:bg-slate-800"
           )}
         >
           <Filter className="w-4.5 h-4.5" /> Matrix
@@ -108,6 +113,7 @@ const SetlistControls: React.FC<SetlistControlsProps> = ({
             <TooltipTrigger asChild>
               <Button 
                 onClick={handleVibeCheck}
+                aria-label={`Run AI vibe check on ${vibeCheckCount} songs`}
                 disabled={isVibeChecking || vibeCheckCount === 0}
                 className={cn(
                   "h-12 px-6 rounded-2xl font-black uppercase tracking-widest text-[10px] gap-3 shadow-2xl transition-all active:scale-95",
@@ -135,7 +141,8 @@ const SetlistControls: React.FC<SetlistControlsProps> = ({
         <div className="relative flex-1 sm:w-80 group">
           <Search className="absolute left-4.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-500 group-focus-within:text-indigo-400 transition-colors" />
           <Input 
-            placeholder="Search Gig..." 
+            placeholder="Search Gig..."
+            aria-label="Search songs in this setlist"
             value={searchTerm} 
             onChange={(e) => setSearchTerm(e.target.value)}
             className="h-12 pl-12 pr-10 text-[11px] font-bold bg-slate-900/50 border-white/5 rounded-2xl focus-visible:ring-indigo-500/50 focus-visible:bg-slate-900 transition-all shadow-inner"

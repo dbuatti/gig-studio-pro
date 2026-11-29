@@ -68,7 +68,7 @@ const MDAuditModal: React.FC<MDAuditModalProps> = ({ isOpen, onClose, auditData,
                 <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-indigo-200 mb-2">Overall Flow Score</span>
                 <div className="flex items-center gap-3 md:gap-4">
                   <div className="text-3xl md:text-5xl font-black tracking-tighter">{auditData.overallScore || 0}</div>
-                  <Progress value={auditData.overallScore || 0} className="w-24 md:w-32 h-2 bg-indigo-900" />
+                  <Progress value={auditData.overallScore || 0} aria-label="Audit score" className="w-24 md:w-32 h-2 bg-indigo-900" />
                 </div>
               </div>
             </div>

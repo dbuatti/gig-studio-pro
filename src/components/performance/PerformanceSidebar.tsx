@@ -56,8 +56,8 @@ const PerformanceSidebar: React.FC<PerformanceSidebarProps> = ({
           <h3 className="text-[9px] md:text-[11px] font-black uppercase tracking-[0.3em] text-indigo-400 flex items-center gap-2 font-mono">
             <Gauge className="w-4 h-4" /> Live Timing
           </h3>
-          <Button variant="ghost" size="sm" onClick={onShuffle} className="h-7 px-3 bg-white/5 border border-white/5 text-indigo-400 text-[8px] font-black uppercase rounded-lg">
-            <Shuffle className="w-3 h-3 mr-2" /> Shuffle
+          <Button variant="ghost" size="sm" onClick={onShuffle} className="h-11 px-4 bg-white/5 border border-white/15 text-indigo-200 text-[10px] font-black uppercase rounded-xl" aria-label="Shuffle stage queue">
+            <Shuffle className="w-4 h-4 mr-2" /> Shuffle
           </Button>
         </div>
         <Metronome initialBpm={parseInt(currentSong.bpm || "120")} />

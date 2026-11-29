@@ -1,15 +1,26 @@
 "use client";
 
 import React from "react";
+import { Play, Shuffle } from "lucide-react";
 
 export const DashboardSkeleton: React.FC = () => (
   <div className="min-h-screen bg-slate-950 animate-pulse">
     {/* Header */}
     <div className="h-14 md:h-[72px] bg-slate-900 border-b border-slate-800 flex items-center px-4 md:px-6" />
     
-    {/* Stats Bar */}
+    {/* Mobile playback controls / desktop stats */}
     <div className="p-6 space-y-6">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-3 md:hidden" aria-hidden="true">
+        <div className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-emerald-600/50">
+          <Play className="h-8 w-8 fill-current text-white/60" />
+          <div className="h-3 w-16 rounded-full bg-white/20" />
+        </div>
+        <div className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-indigo-600/50">
+          <Shuffle className="h-8 w-8 text-white/60" />
+          <div className="h-3 w-20 rounded-full bg-white/20" />
+        </div>
+      </div>
+      <div className="hidden grid-cols-2 gap-4 md:grid md:grid-cols-4" aria-hidden="true">
         {[1, 2, 3, 4].map(i => (
           <div key={i} className="h-24 bg-slate-800 rounded-2xl" />
         ))}

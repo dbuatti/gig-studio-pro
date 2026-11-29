@@ -11,8 +11,7 @@ import { cn } from '@/lib/utils';
 import { formatKey } from '@/utils/keyUtils';
 import ReaderStatusChip from './ReaderStatusChip';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { supabase } from '@/integrations/supabase/client';
-import { showSuccess, showError } from '@/utils/toast';
+import { showSuccess } from '@/utils/toast';
 import { IconButton } from '@/components/ui/icon-button';
 import { ReadinessBadge } from '@/components/ui/readiness-badge';
 import { songAudioUrl } from '@/utils/playbackQueue';
@@ -49,15 +48,7 @@ const SetlistMobileCard: React.FC<SetlistMobileCardProps> = ({
 
   return (
     <div
-      role="button"
-      tabIndex={0}
       onClick={() => onEdit(song)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onEdit(song);
-        }
-      }}
       className={cn(
         "relative overflow-hidden rounded-2xl border bg-studio-surface p-3 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-primary",
         isSelected ? "border-indigo-500/60 bg-indigo-500/[0.06]" : "border-studio-border",
@@ -77,12 +68,16 @@ const SetlistMobileCard: React.FC<SetlistMobileCardProps> = ({
         </IconButton>
 
         <div className="min-w-0 flex-1 pt-0.5">
-          <h4 className={cn("flex items-center gap-1.5 truncate text-sm font-bold text-white", song.isPlayed && "line-through text-studio-muted")}>
-            {song.name}
+          <button
+            type="button"
+            onClick={(event) => { event.stopPropagation(); onEdit(song); }}
+            className={cn("studio-focus flex min-h-11 w-full items-center gap-1.5 truncate rounded-lg text-left text-sm font-bold text-white", song.isPlayed && "line-through text-studio-muted")}
+          >
+            <span className="truncate">{song.name}</span>
             {isProcessing && <CloudDownload className="h-3.5 w-3.5 shrink-0 animate-bounce text-indigo-400" />}
             {isExtractionFailed && <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-red-400" />}
             {isFullyReady && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />}
-          </h4>
+          </button>
           <p className="mt-0.5 truncate text-[11px] text-studio-muted">{song.artist || 'Unknown artist'}</p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <ReaderStatusChip song={song} />
@@ -117,15 +112,10 @@ const SetlistMobileCard: React.FC<SetlistMobileCardProps> = ({
                 {[1, 2, 3, 4, 99].filter((number) => number !== currentGroup).map((number) => (
                   <DropdownMenuItem
                     key={number}
-                    onClick={async (e) => {
+                    onClick={(e) => {
                       e.stopPropagation();
-                      try {
-                        await supabase.from('setlist_songs').update({ set_group: number }).eq('id', song.id);
-                        showSuccess(`Moved to ${getSetLabel(number)}`);
-                        onUpdateSong(song.id, { set_group: number });
-                      } catch {
-                        showError("Failed to move set");
-                      }
+                      onUpdateSong(song.id, { set_group: number });
+                      showSuccess(`Moved to ${getSetLabel(number)}`);
                     }}
                     className="h-11 rounded-lg text-xs font-semibold"
                   >
@@ -155,7 +145,7 @@ const SetlistMobileCard: React.FC<SetlistMobileCardProps> = ({
         <Button
           disabled={!hasAudio}
           onClick={(e) => { e.stopPropagation(); onSelect(song, true); }}
-          className="h-11 min-w-[92px] rounded-xl bg-indigo-600 px-4 text-xs font-bold text-white hover:bg-indigo-500 disabled:bg-white/5 disabled:text-studio-muted"
+          className="h-12 min-w-[112px] rounded-xl bg-studio-play px-5 text-sm font-black text-white hover:brightness-110 disabled:bg-white/5 disabled:text-studio-muted"
         >
           <Play className="h-4 w-4 fill-current" /> Play
         </Button>

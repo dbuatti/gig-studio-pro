@@ -18,7 +18,7 @@ const RepertoireSummary: React.FC<RepertoireSummaryProps> = ({ repertoire }) => 
     const total = repertoire.length;
     if (total === 0) return null;
 
-    const ready = repertoire.filter(s => calculateReadiness(s) === 100).length;
+    const ready = repertoire.filter(s => calculateReadiness(s) >= 90).length;
     const missingCharts = repertoire.filter(s => !s.pdfUrl && !s.leadsheetUrl && !s.ug_chords_text).length;
     const unverifiedKeys = repertoire.filter(s => !s.isKeyConfirmed || s.originalKey === 'TBC').length;
 
@@ -37,7 +37,7 @@ const RepertoireSummary: React.FC<RepertoireSummaryProps> = ({ repertoire }) => 
     {
       label: 'Stage Readiness',
       value: `${stats.readyPercent}%`,
-      sub: `${stats.ready} / ${stats.total} tracks ready`,
+      sub: `${stats.ready} / ${stats.total} ready · 90%+`,
       icon: <ShieldCheck className="w-5 h-5" />,
       color: 'text-indigo-400',
       bg: 'bg-indigo-500/10',
@@ -95,7 +95,7 @@ const RepertoireSummary: React.FC<RepertoireSummaryProps> = ({ repertoire }) => 
           <div className="space-y-1.5">
             <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">{card.label}</p>
             {card.showProgress && (
-              <Progress value={card.progressValue} className="h-1 bg-slate-800" />
+              <Progress value={card.progressValue} aria-label={`${card.label} progress`} className="h-1 bg-slate-800" />
             )}
             <p className="text-[9px] font-bold text-slate-600 uppercase">{card.sub}</p>
           </div>

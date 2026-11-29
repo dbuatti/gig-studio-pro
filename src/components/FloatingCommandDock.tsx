@@ -262,6 +262,7 @@ const FloatingCommandDock: React.FC<FloatingCommandDockProps> = React.memo(({
                 variant="ghost"
                 size="icon"
                 onClick={handleToggleMenu}
+                aria-label={internalIsMenuOpen ? 'Close command hub' : 'Open command hub'}
                 className={cn(
                   "h-12 w-12 md:h-16 md:w-16 rounded-full transition-all duration-500 border-2 shadow-2xl relative z-10",
                   internalIsMenuOpen ? "bg-indigo-600 text-white border-indigo-400 rotate-90" : "bg-slate-900 text-indigo-400 border-white/10"

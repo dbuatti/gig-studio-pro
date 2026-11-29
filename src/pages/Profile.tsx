@@ -17,14 +17,26 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useTheme } from '@/hooks/use-theme';
 import { useSettings } from '@/hooks/use-settings';
 import { useFollow } from '@/hooks/use-follow';
-import { PUBLIC_THEMES, DEFAULT_COLORS } from '@/utils/themes';
+import { PUBLIC_THEMES, DEFAULT_COLORS, type PublicTheme } from '@/utils/themes';
+import { filterPublicRepertoireSongs } from '@/utils/publicPages';
+import type { Database } from '@/integrations/supabase/database.types';
+
+type ProfileRow = Database['public']['Tables']['profiles']['Row'];
+type ProfileUpdates = Partial<ProfileRow>;
+
+const isPublicTheme = (value: unknown): value is PublicTheme =>
+  typeof value === 'object' && value !== null &&
+  'primary' in value && typeof value.primary === 'string' &&
+  'background' in value && typeof value.background === 'string' &&
+  'text' in value && typeof value.text === 'string' &&
+  'border' in value && typeof value.border === 'string';
 
 const Profile = () => {
   const { user: currentUser } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [profile, setProfile] = useState<Record<string, unknown> | null>(null);
+  const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [songs, setSongs] = useState<Record<string, unknown>[]>([]);
   const { theme } = useTheme();
   const { isFetchingSettings } = useSettings();
@@ -52,7 +64,7 @@ const Profile = () => {
             id: currentUser.id, 
             first_name: currentUser.email?.split('@')[0], 
             repertoire_threshold: 0, 
-            custom_colors: initialThemePreset,
+            custom_colors: initialThemePreset as unknown as ProfileRow['custom_colors'],
             custom_theme: initialThemeName
           }])
           .select()
@@ -87,11 +99,11 @@ const Profile = () => {
     }
   }, [fetchData, isFetchingSettings]);
 
-  const handleUpdateLocal = (updates: Record<string, unknown>) => {
-    setProfile((prev: Record<string, unknown> | null) => ({ ...prev, ...updates }));
+  const handleUpdateLocal = (updates: ProfileUpdates) => {
+    setProfile((prev) => prev ? { ...prev, ...updates } : prev);
   };
 
-  const saveToDatabase = async (updates: Record<string, unknown>) => {
+  const saveToDatabase = async (updates: ProfileUpdates) => {
     if (!currentUser) return;
     setSaving(true);
     try {
@@ -111,9 +123,13 @@ const Profile = () => {
 
   const publicUrl = `${window.location.origin}/repertoire/${profile?.repertoire_slug || 'your-link'}`;
 
-  const copyLink = () => {
-    navigator.clipboard.writeText(publicUrl);
-    showSuccess("Share Link Copied!");
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(publicUrl);
+      showSuccess("Share Link Copied!");
+    } catch {
+      showError("Could not copy the link. Please try again.");
+    }
   };
 
   if (loading || isFetchingSettings) return (
@@ -122,38 +138,39 @@ const Profile = () => {
     </div>
   );
 
-  const thresholdFilteredSongs = songs.filter(s => (s.readiness_score || 0) >= (profile?.repertoire_threshold || 0));
+  const thresholdFilteredSongs = filterPublicRepertoireSongs(songs, profile?.repertoire_threshold);
   const currentDefaultColors = DEFAULT_COLORS;
-  const profileColors = profile?.custom_colors || currentDefaultColors; 
+  const profileColors = isPublicTheme(profile?.custom_colors) ? profile.custom_colors : currentDefaultColors;
   const isMyProfile = currentUser?.id === profile?.id;
 
   return (
-    <div className="h-screen bg-background text-foreground flex overflow-hidden">
-      <div className="w-full lg:w-[450px] flex flex-col border-r border-border shrink-0 bg-card">
-        <div className="p-6 border-b border-border bg-slate-900/90 backdrop-blur-xl flex items-center justify-between shrink-0 h-[72px]">
+    <div className="min-h-screen lg:h-screen bg-background text-foreground flex flex-col lg:flex-row lg:overflow-hidden">
+      <div className="w-full lg:w-[450px] flex flex-col border-b lg:border-b-0 lg:border-r border-border shrink-0 bg-card">
+        <div className="p-4 sm:p-6 border-b border-border bg-slate-900/90 backdrop-blur-xl flex items-center justify-between shrink-0 min-h-[72px] lg:h-[72px]">
           <div className="flex items-center gap-4">
             <Button 
               variant="ghost" 
               size="icon" 
               onClick={() => navigate('/')} 
-              className="h-10 w-10 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 transition-all"
+              className="h-11 w-11 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 transition-all"
               title="Back to Dashboard"
+              aria-label="Back to Dashboard"
             >
               <ArrowLeft className="w-5 h-5" />
             </Button>
             <div>
               <h1 className="text-lg font-black uppercase tracking-tight text-white">Public Presence</h1>
-              <p className="text-[9px] text-slate-500 font-black uppercase tracking-widest">Global Profile Engine</p>
+              <p className="text-[9px] text-slate-400 font-black uppercase tracking-widest">Global Profile Engine</p>
             </div>
           </div>
           {saving && <Loader2 className="w-4 h-4 animate-spin text-indigo-500" />}
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6 space-y-8 custom-scrollbar">
+        <div className="p-4 sm:p-6 space-y-8 custom-scrollbar lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           <section className="space-y-4">
             <div className="flex items-center justify-between mb-2">
               <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Identity</h4>
-              <span className="text-[10px] font-black text-indigo-500 uppercase">{songs.length} Tracks Live</span>
+              <span className="text-[10px] font-black text-indigo-500 uppercase">{thresholdFilteredSongs.length} Tracks Live</span>
             </div>
             
             <div className="flex flex-col items-center gap-6 p-6 bg-secondary rounded-[2rem] border border-border">
@@ -169,7 +186,7 @@ const Profile = () => {
                       defaultValue={profile?.first_name}
                       onBlur={(e) => saveToDatabase({ first_name: e.target.value })}
                       onChange={(e) => handleUpdateLocal({ first_name: e.target.value })}
-                      className="h-9 text-xs bg-background border-border text-foreground"
+                      className="h-11 text-xs bg-background border-border text-foreground"
                       disabled={!isMyProfile}
                     />
                   </div>
@@ -179,7 +196,7 @@ const Profile = () => {
                       defaultValue={profile?.last_name}
                       onBlur={(e) => saveToDatabase({ last_name: e.target.value })}
                       onChange={(e) => handleUpdateLocal({ last_name: e.target.value })}
-                      className="h-9 text-xs bg-background border-border text-foreground"
+                      className="h-11 text-xs bg-background border-border text-foreground"
                       disabled={!isMyProfile}
                     />
                   </div>
@@ -189,7 +206,7 @@ const Profile = () => {
                     onClick={toggleFollow}
                     disabled={followLoading}
                     className={cn(
-                      "w-full h-10 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2 shadow-lg",
+                      "w-full h-11 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2 shadow-lg",
                       isFollowing
                         ? "bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/20"
                         : "bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-600/20"
@@ -258,7 +275,7 @@ const Profile = () => {
                         saveToDatabase({ repertoire_threshold: val });
                       }}
                       className={cn(
-                        "h-10 text-[10px] font-black border uppercase rounded-xl transition-all",
+                        "h-11 text-[10px] font-black border uppercase rounded-xl transition-all",
                         profile?.repertoire_threshold === val 
                           ? "bg-indigo-600 border-indigo-500 text-white shadow-lg" 
                           : "bg-card border-border text-muted-foreground hover:text-foreground"
@@ -284,7 +301,7 @@ const Profile = () => {
                         saveToDatabase({ repertoire_slug: slug });
                       }}
                       onChange={(e) => handleUpdateLocal({ repertoire_slug: e.target.value })}
-                      className="h-10 pl-24 text-xs bg-card border-border font-bold text-foreground"
+                      className="h-11 pl-24 text-xs bg-card border-border font-bold text-foreground"
                       disabled={!isMyProfile}
                     />
                   </div>
@@ -314,8 +331,9 @@ const Profile = () => {
                   key={themeOption.name}
                   variant="ghost" 
                   onClick={() => {
-                    handleUpdateLocal({ custom_colors: themeOption, custom_theme: themeOption.name });
-                    saveToDatabase({ custom_colors: themeOption, custom_theme: themeOption.name });
+                    const customColors = themeOption as unknown as ProfileRow['custom_colors'];
+                    handleUpdateLocal({ custom_colors: customColors, custom_theme: themeOption.name });
+                    saveToDatabase({ custom_colors: customColors, custom_theme: themeOption.name });
                   }}
                   className="h-14 bg-card border border-border hover:border-indigo-500/50 justify-start px-4 rounded-xl gap-3 group transition-all text-foreground"
                   disabled={!isMyProfile}
@@ -329,15 +347,15 @@ const Profile = () => {
         </div>
       </div>
 
-      <div className="flex-1 bg-background flex flex-col p-10 relative overflow-hidden">
-        <div 
+      <div className="min-w-0 flex-1 bg-background flex flex-col p-4 sm:p-6 lg:p-10 relative overflow-hidden">
+        <div
           className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] blur-[150px] opacity-20 pointer-events-none rounded-full"
           style={{ background: profileColors.primary }}
         />
 
-        <div className="relative z-10 h-full flex flex-col gap-6">
-          <div className="flex items-center justify-between shrink-0">
-            <div className="flex items-center gap-4">
+        <div className="relative z-10 flex flex-col gap-5 sm:gap-6 lg:h-full">
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between shrink-0 gap-4">
+            <div className="flex items-center gap-3 sm:gap-4">
               <div className="bg-indigo-600 p-2 rounded-xl shadow-lg shadow-indigo-600/20">
                 <Sparkles className="w-5 h-5 text-white" />
               </div>
@@ -347,36 +365,38 @@ const Profile = () => {
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <div className="bg-card border border-border rounded-xl px-4 py-2 flex items-center gap-4 shadow-xl">
-                 <span className="text-[10px] font-mono text-muted-foreground truncate max-w-[200px]">{publicUrl}</span>
-                 <Button onClick={copyLink} size="sm" className="bg-indigo-600 text-white hover:bg-indigo-700 h-8 px-4 text-[10px] font-black uppercase rounded-lg">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 min-w-0">
+              <div className="bg-card border border-border rounded-xl px-3 py-2 flex items-center gap-3 shadow-xl min-w-0">
+                 <span className="text-[10px] font-mono text-muted-foreground truncate min-w-0 flex-1 text-left">{publicUrl}</span>
+                 <Button onClick={copyLink} className="bg-indigo-600 text-white hover:bg-indigo-700 h-11 px-3 text-[10px] font-black uppercase rounded-lg shrink-0">
                    <Copy className="w-3.5 h-3.5 mr-2" /> Copy Link
                  </Button>
               </div>
-              <a 
-                href={publicUrl} 
-                target="_child" 
-                className="h-10 w-10 bg-card border border-border flex items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-accent transition-all"
+              <a
+                href={publicUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="h-11 w-11 bg-card border border-border flex items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-accent transition-all shrink-0"
                 title="Open in new tab"
+                aria-label="Open public repertoire in a new tab"
               >
                 <ExternalLink className="w-4 h-4" />
               </a>
             </div>
           </div>
 
-          <div className="flex-1 bg-card rounded-[2.5rem] border-4 border-border shadow-2xl overflow-hidden relative">
+          <div className="h-[75svh] min-h-[520px] lg:h-auto lg:min-h-0 lg:flex-1 bg-card rounded-[2rem] sm:rounded-[2.5rem] border-4 border-border shadow-2xl overflow-hidden relative">
             {profile?.is_repertoire_public ? (
-              <PublicRepertoireView profile={profile} songs={thresholdFilteredSongs} isPreview themes={PUBLIC_THEMES} />
+              <PublicRepertoireView profile={profile as unknown as Record<string, unknown>} songs={thresholdFilteredSongs} isPreview themes={PUBLIC_THEMES} />
             ) : (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/80 backdrop-blur-md text-center p-12">
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/80 backdrop-blur-md text-center p-6 sm:p-12">
                 <div className="w-20 h-20 rounded-full bg-secondary flex items-center justify-center mb-6">
-                  <Globe className="w-10 h-1- text-muted-foreground" />
+                  <Globe className="w-10 h-10 text-muted-foreground" />
                 </div>
                 <h2 className="text-2xl font-black uppercase tracking-tight text-foreground mb-3">Preview Offline</h2>
                 <p className="text-muted-foreground max-w-sm font-medium">Your repertoire is currently private. Toggle the Public Status switch to enable the live link and see the preview.</p>
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   onClick={() => {
                     handleUpdateLocal({ is_repertoire_public: true });
                     saveToDatabase({ is_repertoire_public: true });

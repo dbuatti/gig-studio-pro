@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import * as Tone from 'tone';
+import { useDrag } from '@use-gesture/react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from "@/components/ui/button";
 import { X, Waves, ShieldCheck, ExternalLink, Check, Menu } from 'lucide-react';
@@ -64,10 +65,13 @@ const PerformanceOverlay: React.FC<PerformanceOverlayProps> = ({
   const [wallClock, setWallClock] = useState(new Date());
   const [setStartTime] = useState(new Date());
   const [elapsedSetTime, setElapsedSetTime] = useState("00:00:00");
+  const swipeNavigatedRef = useRef(false);
+  const lastSwipeAtRef = useRef(0);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target instanceof HTMLButtonElement || target instanceof HTMLAnchorElement || target.isContentEditable)) return;
       if (e.key === 'Escape') {
         if (isShortcutLegendOpen) setIsShortcutLegendOpen(false);
         else onClose();
@@ -76,7 +80,7 @@ const PerformanceOverlay: React.FC<PerformanceOverlayProps> = ({
       if (e.key === 'ArrowLeft') onPrevious();
       if (e.key === 'ArrowRight') onNext();
       if (e.key.toLowerCase() === 's') setAutoScrollEnabled(prev => !prev);
-      if (e.key.toLowerCase() === 'e' && gigId && currentSong) navigate(`/gig/${gigId}/song/${currentSong.id}`);
+      if (e.key.toLowerCase() === 'e' && gigId && currentSong) navigate(`/gig/${gigId}/song/${currentSong.master_id || currentSong.id}`);
       if (e.key.toLowerCase() === 'k') setIsShortcutLegendOpen(prev => !prev);
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -106,19 +110,33 @@ const PerformanceOverlay: React.FC<PerformanceOverlayProps> = ({
   const isFramable = (url: string | null | undefined) => !url || !['ultimate-guitar.com', 'musicnotes.com', 'sheetmusicplus.com'].some(site => url.includes(site));
   const displayCurrentKey = formatKey(currentSong?.targetKey || currentSong?.originalKey, currentSong?.key_preference || globalPreference);
 
+  const bindStageSwipe = useDrag(({ first, down, movement: [mx], direction: [dx], velocity: [vx], cancel }) => {
+    if (first) swipeNavigatedRef.current = false;
+    if (!down || swipeNavigatedRef.current) return;
+    const isFastSwipe = Math.abs(vx) > 0.2;
+    const isLongSwipe = Math.abs(mx) > 64;
+    if (!isFastSwipe && !isLongSwipe) return;
+    swipeNavigatedRef.current = true;
+    lastSwipeAtRef.current = Date.now();
+    if (typeof cancel === 'function') cancel();
+    if (dx < 0) onNext();
+    else onPrevious();
+    window.setTimeout(() => { swipeNavigatedRef.current = false; }, 350);
+  }, { threshold: 8, filterTaps: true, axis: 'x' });
+
   return (
-    <div className="fixed inset-0 z-[100] bg-slate-950 text-white flex flex-col font-sans selection:bg-indigo-500/30 overflow-hidden h-screen w-screen">
+    <div className="performance-stage fixed inset-0 z-[600] flex h-screen w-screen flex-col overflow-hidden bg-black font-sans text-white selection:bg-indigo-500/30">
       {!isZenMode && (
         <PerformanceHUD 
           songs={songs} currentIndex={currentIndex} viewMode={viewMode} setViewMode={setViewMode} 
           onClose={onClose} onOpenShortcutLegend={() => setIsShortcutLegendOpen(true)} 
-          onEditClick={() => gigId && currentSong && navigate(`/gig/${gigId}/song/${currentSong.id}`)}
+          onEditClick={() => gigId && currentSong && navigate(`/gig/${gigId}/song/${currentSong.master_id || currentSong.id}`)}
           currentSong={currentSong} isWakeLockActive={isWakeLockActive} wallClock={wallClock} 
           elapsedSetTime={elapsedSetTime} isMobile={isMobile} onOpenMobileMenu={() => setIsMobileSidebarOpen(true)}
         />
       )}
 
-      <div className="flex-1 flex overflow-hidden">
+      <div {...bindStageSwipe()} className="flex-1 flex touch-pan-y overflow-hidden" aria-label="Stage content. Swipe left or right to change songs.">
         <div className="flex-1 flex flex-col relative overflow-hidden">
           <div className="absolute inset-0 opacity-10 pointer-events-none blur-[150px] scale-150 overflow-hidden">
             <div className="w-full h-full bg-indigo-600/30 rounded-full animate-pulse" />
@@ -132,7 +150,7 @@ const PerformanceOverlay: React.FC<PerformanceOverlayProps> = ({
             <h1 className={cn("font-black tracking-tighter leading-none drop-shadow-2xl transition-all duration-700 uppercase truncate max-w-full px-4", viewMode === 'lyrics' ? "text-3xl md:text-7xl" : "text-4xl md:text-9xl")}>
               {currentSong?.name}
             </h1>
-            <div className={cn("mt-3 flex items-center justify-center gap-4 font-black text-slate-400 uppercase tracking-tight", viewMode === 'lyrics' ? "text-lg md:text-4xl" : "text-xl md:text-5xl")}>
+            <div className={cn("mt-3 flex items-center justify-center gap-4 font-black text-slate-300 uppercase tracking-tight", viewMode === 'lyrics' ? "text-lg md:text-4xl" : "text-xl md:text-5xl")}>
               <span className="truncate max-w-[200px] md:max-w-[400px]">{currentSong?.artist}</span>
               <div className="w-1.5 h-1.5 rounded-full bg-slate-800 shrink-0" />
               <div className="flex items-center gap-2">
@@ -194,13 +212,13 @@ const PerformanceOverlay: React.FC<PerformanceOverlayProps> = ({
         <PerformanceFooter 
           progress={progress} duration={duration} isPlaying={isPlaying} 
           isLoadingAudio={isLoadingAudio} isExtractionFailed={currentSong?.extraction_status === 'failed'}
-          onTogglePlayback={onTogglePlayback} onNext={onNext} onPrevious={onPrevious} viewMode={viewMode}
+          onTogglePlayback={onTogglePlayback} onNext={onNext} onPrevious={onPrevious} onShuffle={onShuffle} viewMode={viewMode}
         />
       )}
 
       {isMobile && (
         <Sheet open={isMobileSidebarOpen} onOpenChange={setIsMobileSidebarOpen}>
-          <SheetContent side="right" className="w-[85vw] bg-slate-950 border-white/10 p-6 overflow-y-auto custom-scrollbar">
+          <SheetContent side="right" className="z-[700] w-[85vw] bg-slate-950 border-white/10 p-6 overflow-y-auto custom-scrollbar">
             <SheetHeader className="mb-8">
               <SheetTitle className="text-white font-black uppercase tracking-widest text-sm">Stage Controls</SheetTitle>
             </SheetHeader>

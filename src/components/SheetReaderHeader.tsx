@@ -11,6 +11,7 @@ import { ArrowLeft, Search, ChevronDown, Minus, Plus, FileText, Headphones, Link
 import { SetlistSong } from '@/components/SetlistManager';
 import { KeyPreference } from '@/hooks/use-settings';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { getReadinessPresentation } from '@/utils/readinessUi';
 
 interface SheetReaderHeaderProps {
   currentSong: SetlistSong | null;
@@ -156,12 +157,14 @@ const SheetReaderHeader: React.FC<SheetReaderHeaderProps> = ({
           <Skeleton className="h-6 w-32 md:w-64 bg-white/10 rounded-lg" />
         ) : currentSong ? (
             <div className="flex flex-col items-center min-w-0">
-            <h2
-              className="text-xs md:text-lg font-black uppercase tracking-tight text-white truncate max-w-[150px] md:max-w-md text-center leading-none cursor-pointer hover:text-indigo-400 transition-colors"
+            <button
+              type="button"
               onClick={onOpenReadinessWizard}
+              className="studio-focus max-w-[150px] truncate rounded-lg text-center text-xs font-black uppercase leading-none tracking-tight text-white transition-colors hover:text-indigo-300 md:max-w-md md:text-lg"
+              aria-label={`Open readiness wizard for ${currentSong.name}`}
             >
               {currentSong.name}
-            </h2>
+            </button>
             <div className="flex items-center gap-2 mt-1">
               {setGroup && (
                 <Badge variant="outline" className="bg-indigo-600/20 border-indigo-500/30 text-indigo-400 text-[7px] md:text-[9px] font-black uppercase px-1.5 py-0 rounded-md shrink-0">
@@ -262,37 +265,29 @@ const SheetReaderHeader: React.FC<SheetReaderHeaderProps> = ({
             </button>
           </div>
         )}
-        {currentSong && typeof readiness === 'number' && (
-          <button
-            onClick={onOpenReadinessWizard}
-            title="Readiness score — tap to review what's still missing"
-            aria-label={`Readiness ${readiness} percent. Open readiness wizard.`}
-            className={cn(
-              "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-2 py-1 md:min-h-0 md:px-2.5 md:py-1 text-[9px] md:text-[11px] font-black tabular-nums transition-all hover:brightness-125 active:scale-95",
-              readiness >= 75
-                ? "bg-emerald-600/20 text-emerald-400 border-emerald-500/30"
-                : readiness >= 50
-                ? "bg-amber-600/20 text-amber-400 border-amber-500/30"
-                : readiness >= 25
-                ? "bg-orange-600/20 text-orange-400 border-orange-500/30"
-                : "bg-red-600/20 text-red-400 border-red-500/30"
-            )}
-          >
-            <span
+        {currentSong && typeof readiness === 'number' && (() => {
+          const presentation = getReadinessPresentation(readiness);
+          const toneClasses = {
+            success: 'bg-emerald-600/20 text-emerald-300 border-emerald-500/40',
+            info: 'bg-sky-600/20 text-sky-300 border-sky-500/40',
+            warning: 'bg-amber-600/20 text-amber-300 border-amber-500/40',
+            danger: 'bg-red-600/20 text-red-300 border-red-500/40',
+          }[presentation.tone];
+          return (
+            <button
+              onClick={onOpenReadinessWizard}
+              title={`${presentation.label} — ready at 90%+. Tap to review what's still missing.`}
+              aria-label={`Readiness ${presentation.score} percent, ${presentation.label}. Open readiness wizard.`}
               className={cn(
-                "w-1.5 h-1.5 rounded-full",
-                readiness >= 75
-                  ? "bg-emerald-400"
-                  : readiness >= 50
-                  ? "bg-amber-400"
-                  : readiness >= 25
-                  ? "bg-orange-400"
-                  : "bg-red-400"
+                "studio-focus inline-flex min-h-11 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9px] md:text-[11px] font-black tabular-nums transition-all hover:brightness-125 active:scale-95 md:min-h-0",
+                toneClasses
               )}
-            />
-            {readiness}%
-          </button>
-        )}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-current" />
+              {presentation.score}%
+            </button>
+          );
+        })()}
         {currentSong && (
           <span className={cn(
             "inline-flex items-center justify-center w-6 h-6 md:w-7 md:h-7 rounded-full text-[9px] md:text-[11px] font-black border",

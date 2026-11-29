@@ -27,7 +27,7 @@ const PerformanceHUD: React.FC<PerformanceHUDProps> = ({
   currentSong, isWakeLockActive, wallClock, elapsedSetTime, isMobile, onOpenMobileMenu
 }) => {
   return (
-    <div className="h-16 md:h-24 border-b border-white/10 px-4 md:px-10 flex items-center justify-between bg-slate-900/80 backdrop-blur-2xl shrink-0 shadow-2xl relative z-50">
+    <div className="h-16 md:h-24 border-b border-white/25 px-4 md:px-10 flex items-center justify-between bg-black/90 backdrop-blur-2xl shrink-0 shadow-2xl relative z-50">
       <div className="flex items-center gap-4 md:gap-12">
         <div className="flex items-center gap-3 md:gap-8">
           <div className="bg-indigo-600 p-2 md:p-3 rounded-xl shadow-2xl">
@@ -84,10 +84,10 @@ const PerformanceHUD: React.FC<PerformanceHUDProps> = ({
         </div>
 
         <div className="flex items-center gap-2 md:gap-3">
-          {isMobile && <Button variant="ghost" size="icon" onClick={onOpenMobileMenu} className="rounded-xl bg-white/5 h-10 w-10" aria-label="Open mobile menu"><Shield className="w-5 h-5 text-slate-400" /></Button>}
-          <Button variant="ghost" size="icon" onClick={onOpenShortcutLegend} className="rounded-xl bg-white/5 hover:bg-white/10 h-10 w-10 md:h-14 md:w-14 transition-all" aria-label="Keyboard shortcuts"><Keyboard className="w-5 h-5 md:w-6 md:h-6 text-slate-400" /></Button>
-          <Button variant="ghost" size="icon" onClick={onEditClick} className="rounded-xl bg-white/5 hover:bg-indigo-600 hover:text-white h-10 w-10 md:h-14 md:w-14 transition-all group" aria-label="Edit song"><Edit3 className="w-5 h-5 md:w-6 md:h-6 text-slate-400 group-hover:text-white" /></Button>
-          <Button variant="ghost" size="icon" onClick={onClose} className="rounded-xl md:rounded-2xl hover:bg-red-500/20 hover:text-red-400 h-10 w-10 md:h-14 md:w-14 transition-all" aria-label="Close performance"><X className="w-6 h-6 md:w-9 md:h-9" /></Button>
+          {isMobile && <Button variant="ghost" size="icon" onClick={onOpenMobileMenu} className="rounded-xl border border-white/15 bg-white/5 h-11 w-11" aria-label="Open mobile menu"><Shield className="w-5 h-5 text-slate-200" /></Button>}
+          <Button variant="ghost" size="icon" onClick={onOpenShortcutLegend} className="rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 h-11 w-11 md:h-14 md:w-14 transition-all" aria-label="Keyboard shortcuts"><Keyboard className="w-5 h-5 md:w-6 md:h-6 text-slate-200" /></Button>
+          <Button variant="ghost" size="icon" onClick={onEditClick} className="rounded-xl border border-white/15 bg-white/5 hover:bg-indigo-600 hover:text-white h-11 w-11 md:h-14 md:w-14 transition-all group" aria-label="Edit song"><Edit3 className="w-5 h-5 md:w-6 md:h-6 text-slate-200 group-hover:text-white" /></Button>
+          <Button variant="ghost" size="icon" onClick={onClose} className="rounded-xl border border-white/15 md:rounded-2xl hover:bg-red-500/20 hover:text-red-300 h-11 w-11 md:h-14 md:w-14 transition-all" aria-label="Close performance"><X className="w-6 h-6 md:w-9 md:h-9" /></Button>
         </div>
       </div>
     </div>

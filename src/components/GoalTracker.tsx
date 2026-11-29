@@ -183,8 +183,9 @@ const GoalTracker: React.FC<GoalTrackerProps> = ({ repertoire, onFilterApply }) 
               </div>
               <div className="space-y-1.5">
                 <p className="text-[9px] sm:text-[8px] font-black uppercase tracking-widest text-slate-400 truncate" title={goal.label}>{goal.label}</p>
-                <CustomProgress 
-                  value={Math.min(100, progress)} 
+                <CustomProgress
+                  aria-label={`${goal.label} daily progress`}
+                  value={Math.min(100, progress)}
                   className="h-1 bg-slate-800"
                   indicatorClassName={isComplete ? "bg-emerald-500" : goal.barColor}
                 />

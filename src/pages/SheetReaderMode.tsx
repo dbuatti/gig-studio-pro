@@ -5,7 +5,8 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/components/AuthProvider';
-import { SetlistSong, UGChordsConfig, EnergyZone } from '@/components/SetlistManager';
+import { SetlistSong, UGChordsConfig } from '@/components/SetlistManager';
+import { mapRepertoireRowToSetlistSong } from '@/utils/publicPages';
 import { Button } from '@/components/ui/button';
 import { Loader2, Sparkles, Frown, Meh, Smile, Shuffle, SlidersHorizontal, Play, Pause, SkipBack, SkipForward, FileText, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -37,7 +38,7 @@ import SheetReaderAudioPlayer from '@/components/SheetReaderAudioPlayer';
 import LinkEditorOverlay from '@/components/LinkEditorOverlay';
 import LinkDisplayOverlay, { SheetLink } from '@/components/LinkDisplayOverlay';
 import LinkSizeModal from '@/components/LinkSizeModal';
-import { sortSongsByStrategy } from '@/utils/SetlistGenerator';
+import { sortSongsByStrategy, type FlowStrategy } from '@/utils/SetlistGenerator';
 import SongInfoOverlay from '@/components/SongInfoOverlay';
 import KeyReminderPill from '@/components/KeyReminderPill';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -302,27 +303,10 @@ const SheetReaderMode: React.FC = () => {
       const { data: masterData, error: masterError } = await supabase.from('repertoire').select('*').eq('user_id', userId).order('title');
       if (masterError) throw masterError;
       
-      const masterRepertoireList: SetlistSong[] = (masterData || []).map((d: Record<string, unknown>) => ({
-        id: d.id, master_id: d.id, name: d.title, artist: d.artist,
-        originalKey: d.original_key ?? 'TBC', targetKey: d.target_key ?? d.original_key ?? 'TBC',
-        pitch: d.pitch ?? 0, previewUrl: d.extraction_status === 'completed' && d.audio_url ? d.audio_url : d.preview_url,
-        youtubeUrl: d.youtube_url, ugUrl: d.ug_url, appleMusicUrl: d.apple_music_url,
-        pdfUrl: d.pdf_url, leadsheetUrl: d.leadsheet_url, bpm: d.bpm, genre: d.genre,
-        isSyncing: false, isMetadataConfirmed: d.is_metadata_confirmed, isKeyConfirmed: d.is_key_confirmed,
-        notes: d.notes, lyrics: d.lyrics, resources: d.resources || [], user_tags: d.user_tags || [],
-        is_pitch_linked: d.is_pitch_linked ?? true, duration_seconds: d.duration_seconds,
-        key_preference: d.key_preference, is_active: d.is_active, isApproved: d.is_approved,
-        is_ready_to_sing: d.is_ready_to_sing, preferred_reader: d.preferred_reader,
-        ug_chords_text: d.ug_chords_text, ug_chords_config: d.ug_chords_config || DEFAULT_UG_CHORDS_CONFIG,
-        is_ug_chords_present: d.is_ug_chords_present, highest_note_original: d.highest_note_original,
-        audio_url: d.audio_url, extraction_status: d.extraction_status,
-        fineTune: d.fineTune, tempo: d.tempo, volume: d.volume,
-        energy_level: d.energy_level as EnergyZone,
-        comfort_level: d.comfort_level ?? 0,
-        needs_improvement: d.needs_improvement ?? false,
-        readiness_checklist: d.readiness_checklist || [],
-        sheet_music_url: d.sheet_music_url,
-      }));
+      const masterRepertoireList: SetlistSong[] = (masterData || []).map((row) => {
+        const mapped = mapRepertoireRowToSetlistSong(row);
+        return { ...mapped, ug_chords_config: mapped.ug_chords_config || DEFAULT_UG_CHORDS_CONFIG };
+      });
       setFullMasterRepertoire(masterRepertoireList);
 
       // Restore the song the user was viewing after an unprompted reload.
@@ -380,7 +364,7 @@ const SheetReaderMode: React.FC = () => {
 
       if (sortMode === 'ready') filteredSongs.sort((a, b) => calculateReadiness(b) - calculateReadiness(a));
       else if (sortMode === 'work') filteredSongs.sort((a, b) => calculateReadiness(a) - calculateReadiness(b));
-      else if (sortMode.startsWith('energy') || sortMode === 'zig-zag' || sortMode === 'wedding-ramp') filteredSongs = sortSongsByStrategy(filteredSongs, sortMode as any);
+      else if (sortMode.startsWith('energy') || sortMode === 'zig-zag' || sortMode === 'wedding-ramp') filteredSongs = sortSongsByStrategy(filteredSongs, sortMode as FlowStrategy);
 
       // Keep the full filtered set; mode-specific filtering happens in allSongs useMemo.
       setBaseSongs(filteredSongs);
@@ -465,7 +449,12 @@ const SheetReaderMode: React.FC = () => {
     try {
       const { data, error } = await supabase.from('sheet_links').select('*').eq('song_id', currentSong.master_id).eq('user_id', userId);
       if (error) throw new Error(error.message || "Unknown error");
-      setLinks(data || []);
+      setLinks((data || []).map((link) => ({
+        ...link,
+        link_size: (['small', 'medium', 'large', 'extra-large'].includes(link.link_size)
+          ? link.link_size
+          : 'medium') as SheetLink['link_size'],
+      })));
     } catch (err: unknown) {
       showError(`Failed to load links: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -548,6 +537,15 @@ const SheetReaderMode: React.FC = () => {
     }
   }, [allSongs, stopPlayback]);
 
+  const showTwoPages = useMemo(() => {
+    // Phones always use the minimal single-page reader, even in landscape.
+    if (isMobile) return false;
+    if (isPortrait) return false;
+    if (typeof window === 'undefined') return false;
+    if (window.innerWidth < 800) return false;
+    return selectedChartType === 'pdf' || selectedChartType === 'leadsheet';
+  }, [isMobile, isPortrait, selectedChartType]);
+
   // Page navigation that respects the two-page spread: in spread mode we move
   // by whole spreads (2 pages) starting on an odd page, and only advance to
   // the next/previous song once the last/first spread has been passed. This
@@ -591,15 +589,6 @@ const SheetReaderMode: React.FC = () => {
     setIsZenMode(prev => !prev);
     setIsAudioPlayerVisible(isZenMode);
   }, [isZenMode]);
-
-  const showTwoPages = useMemo(() => {
-    // Phones always use the minimal single-page reader, even in landscape.
-    if (isMobile) return false;
-    if (isPortrait) return false;
-    if (typeof window === 'undefined') return false;
-    if (window.innerWidth < 800) return false;
-    return selectedChartType === 'pdf' || selectedChartType === 'leadsheet';
-  }, [isMobile, isPortrait, selectedChartType]);
 
   const calculatePdfScale = useCallback(async (pdf: PDFDocumentProxy, container: HTMLDivElement, pageNumber: number, twoPage: boolean) => {
     if (!container || !pdf) return;
@@ -680,7 +669,7 @@ const SheetReaderMode: React.FC = () => {
       chordBold: ugChordsChordBold,
       chordColor: ugChordsChordColor,
       lineSpacing: ugChordsLineSpacing,
-      textAlign: ugChordsTextAlign as React.CSSProperties['textAlign'],
+      textAlign: ugChordsTextAlign as 'left' | 'center' | 'right',
     };
     if (currentSong.ug_chords_config) {
       return { ...baseConfig, ...currentSong.ug_chords_config, fontSize: (currentSong.ug_chords_config.fontSize || ugChordsFontSize) + 1 };
@@ -743,7 +732,11 @@ const SheetReaderMode: React.FC = () => {
           className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
         />
       )}
-      <div className={cn("fixed left-0 top-0 h-full w-[300px] z-50 transition-transform duration-300", isSidebarOpen && !isZenMode ? "translate-x-0" : "-translate-x-full")}>
+      <div
+        ref={(element) => { if (element) element.inert = !isSidebarOpen || isZenMode; }}
+        aria-hidden={!isSidebarOpen || isZenMode}
+        className={cn("fixed left-0 top-0 h-full w-[300px] z-50 transition-transform duration-300", isSidebarOpen && !isZenMode ? "translate-x-0 pointer-events-auto" : "-translate-x-full pointer-events-none")}
+      >
         <SheetReaderSidebar songs={allSongs} currentIndex={currentIndex} onSelectSong={(idx) => { stopPlayback(); setCurrentIndex(idx); }} isFullScreen={isZenMode} isOpen={isSidebarOpen && !isZenMode} onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
       </div>
 

@@ -352,7 +352,7 @@ const SetlistSortModal: React.FC<SetlistSortModalProps> = ({
                   <span className="flex items-center gap-2"><Loader2 className="w-3 h-3 animate-spin" /> {sortingStatus}</span>
                   <span>{sortingProgress}%</span>
                 </div>
-                <Progress value={sortingProgress} className="h-1 bg-indigo-950" />
+                <Progress value={sortingProgress} aria-label="Setlist sorting progress" className="h-1 bg-indigo-950" />
               </div>
             )}
           </div>

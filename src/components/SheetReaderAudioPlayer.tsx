@@ -89,9 +89,8 @@ const SheetReaderAudioPlayer: React.FC<SheetReaderAudioPlayerProps> = ({
         <Button 
           variant="ghost" 
           size="icon" 
-          onClick={onPrevious} 
-          disabled={isDisabled} 
-          className="h-11 w-11 md:h-10 md:w-10 rounded-full hover:bg-white/10 text-slate-400"
+          onClick={onPrevious}
+          className="h-12 w-12 md:h-11 md:w-11 rounded-full hover:bg-white/10 text-slate-200"
           aria-label="Previous song"
         >
           <SkipBack className="w-4 h-4 md:w-5 md:h-5" />
@@ -99,10 +98,11 @@ const SheetReaderAudioPlayer: React.FC<SheetReaderAudioPlayerProps> = ({
 
         <Button
           onClick={onTogglePlayback}
+          aria-label={isLoadingAudio || isProcessing ? 'Loading audio' : isExtractionFailed ? 'Audio unavailable' : isAudioUnavailable ? 'No audio for this song' : isPlaying ? 'Pause audio' : 'Play audio'}
           disabled={isDisabled}
           className={cn(
             "rounded-full shadow-2xl flex items-center justify-center p-0 transition-all hover:scale-105 active:scale-95",
-            isMobile ? "h-11 w-11" : "h-14 w-14",
+            isMobile ? "h-14 w-14" : "h-16 w-16",
             isDisabled
               ? "bg-slate-600 cursor-not-allowed"
               : isPlaying
@@ -122,9 +122,8 @@ const SheetReaderAudioPlayer: React.FC<SheetReaderAudioPlayerProps> = ({
         <Button 
           variant="ghost" 
           size="icon" 
-          onClick={onNext} 
-          disabled={isDisabled} 
-          className="h-11 w-11 md:h-10 md:w-10 rounded-full hover:bg-white/10 text-slate-400"
+          onClick={onNext}
+          className="h-12 w-12 md:h-11 md:w-11 rounded-full hover:bg-white/10 text-slate-200"
           aria-label="Next song"
         >
           <SkipForward className="w-4 h-4 md:w-5 md:h-5" />
@@ -156,7 +155,7 @@ const SheetReaderAudioPlayer: React.FC<SheetReaderAudioPlayerProps> = ({
 
       {/* Progress Bar */}
       <div className="absolute top-0 left-0 right-0 h-1">
-        <CustomProgress value={progress} className="h-full bg-white/10" indicatorClassName="bg-indigo-500" />
+        <CustomProgress value={progress} aria-label="Audio playback progress" className="h-full bg-white/10" indicatorClassName="bg-indigo-500" />
       </div>
     </div>
   );

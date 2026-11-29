@@ -1,8 +1,17 @@
 "use client";
 
 import React from 'react';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Keyboard, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogClose,
+  DialogDescription,
+  DialogOverlay,
+  DialogPortal,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 interface ShortcutLegendProps {
   onClose: () => void;
@@ -20,46 +29,55 @@ const SHORTCUTS = [
 
 const ShortcutLegend: React.FC<ShortcutLegendProps> = ({ onClose }) => {
   return (
-    <div className="absolute inset-0 z-[200] flex items-center justify-center bg-slate-950/90 backdrop-blur-xl animate-in fade-in duration-300">
-      <div className="max-w-md w-full mx-4 bg-slate-900 border border-white/10 rounded-[2.5rem] p-8 shadow-2xl relative">
-        <Button 
-          variant="ghost" 
-          size="icon" 
-          onClick={onClose} 
-          className="absolute top-6 right-6 rounded-full hover:bg-white/5"
-        >
-          <X className="w-5 h-5" />
-        </Button>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogPortal>
+        <DialogOverlay className="z-[800] bg-slate-950/90 backdrop-blur-xl" />
+        <DialogPrimitive.Content className="fixed left-1/2 top-1/2 z-[800] grid max-h-[calc(100dvh_-_2rem)] w-[calc(100%_-_2rem)] max-w-md translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto rounded-[2.5rem] border border-white/10 bg-slate-900 p-6 text-white shadow-2xl duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:p-8">
+          <DialogClose asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Close keyboard shortcuts"
+              className="absolute right-4 top-4 size-11 rounded-full text-slate-400 hover:bg-white/5 hover:text-white"
+            >
+              <X className="h-5 w-5" />
+            </Button>
+          </DialogClose>
 
-        <div className="flex items-center gap-4 mb-8">
-          <div className="bg-indigo-600 p-3 rounded-2xl">
-            <Keyboard className="w-6 h-6 text-white" />
-          </div>
-          <div>
-            <h3 className="text-xl font-black uppercase tracking-tight">Stage Control Map</h3>
-            <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Keyboard Shortcuts</p>
-          </div>
-        </div>
-
-        <div className="space-y-3">
-          {SHORTCUTS.map((s, i) => (
-            <div key={i} className="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">{s.desc}</span>
-              <kbd className="px-3 py-1 bg-indigo-600/20 text-indigo-400 border border-indigo-600/20 rounded-lg font-mono text-xs font-black">
-                {s.key}
-              </kbd>
+          <div className="mb-4 flex items-center gap-4 pr-12">
+            <div className="bg-indigo-600 p-3 rounded-2xl">
+              <Keyboard className="w-6 h-6 text-white" aria-hidden="true" />
             </div>
-          ))}
-        </div>
+            <div>
+              <DialogTitle className="text-xl font-black uppercase tracking-tight">Stage Control Map</DialogTitle>
+              <DialogDescription className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">
+                Keyboard shortcuts for stage controls
+              </DialogDescription>
+            </div>
+          </div>
 
-        <Button 
-          onClick={onClose}
-          className="w-full mt-8 bg-indigo-600 text-white hover:bg-indigo-700 h-12 rounded-xl font-black uppercase tracking-[0.2em] text-[10px]"
-        >
-          Return to Stage
-        </Button>
-      </div>
-    </div>
+          <div className="space-y-3">
+            {SHORTCUTS.map((s, i) => (
+              <div key={i} className="flex items-center justify-between gap-4 p-4 bg-white/5 rounded-2xl border border-white/5">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">{s.desc}</span>
+                <kbd className="shrink-0 px-3 py-1 bg-indigo-600/20 text-indigo-400 border border-indigo-600/20 rounded-lg font-mono text-xs font-black">
+                  {s.key}
+                </kbd>
+              </div>
+            ))}
+          </div>
+
+          <Button
+            type="button"
+            onClick={onClose}
+            className="w-full mt-4 bg-indigo-600 text-white hover:bg-indigo-700 h-12 rounded-xl font-black uppercase tracking-[0.2em] text-[10px]"
+          >
+            Return to Stage
+          </Button>
+        </DialogPrimitive.Content>
+      </DialogPortal>
+    </Dialog>
   );
 };
 

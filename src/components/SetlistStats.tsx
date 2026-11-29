@@ -87,7 +87,7 @@ const SetlistStats: React.FC<SetlistStatsProps> = ({
             <span className="text-studio-muted">Goal: {formatTime(goalSeconds)}</span>
             <span className="text-indigo-400">{Math.round(progress)}%</span>
           </div>
-          <Progress value={progress} className="h-1.5 bg-white/5" />
+          <Progress value={progress} aria-label="Setlist duration progress" className="h-1.5 bg-white/5" />
         </div>
       </div>
 
@@ -169,9 +169,10 @@ const SetlistStats: React.FC<SetlistStatsProps> = ({
           <div>
             <p className="studio-eyebrow">Avg readiness</p>
             <h3 className="mt-1 text-xl font-bold text-white">{averageReadiness}%</h3>
+            <p className="mt-1 text-[9px] font-bold uppercase tracking-wider text-studio-muted">Ready = 90%+</p>
           </div>
         </div>
-        <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-white/5">
+        <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-white/5" role="progressbar" aria-label="Average setlist readiness" aria-valuemin={0} aria-valuemax={100} aria-valuenow={averageReadiness}>
           <div className="h-full bg-violet-500" style={{ width: `${averageReadiness}%` }} />
         </div>
         <p className="mt-3 text-xs text-studio-muted">

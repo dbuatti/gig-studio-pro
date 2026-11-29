@@ -69,6 +69,8 @@ export default {
           warning: "hsl(var(--studio-warning))",
           danger: "hsl(var(--studio-danger))",
           info: "hsl(var(--studio-info))",
+          play: "hsl(var(--studio-play))",
+          shuffle: "hsl(var(--studio-shuffle))",
         },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
@@ -85,6 +87,11 @@ export default {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+      },
+      spacing: {
+        tap: "2.75rem",
+        "tap-lg": "3.5rem",
+        stage: "4.5rem",
       },
       keyframes: {
         "accordion-down": {
