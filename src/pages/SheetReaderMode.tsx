@@ -41,8 +41,9 @@ import { useWakeLock } from '@/hooks/use-wake-lock';
 import {
   LENS_LABELS, appendHistory, buildQueue, findInQueue, freshSession, isReadableChart, loadHistory,
   loadReaderSession, masterIdOf, sameSource, saveHistory, saveReaderSession, shuffleKeys, sourceKey,
-  lensAppliesTo, type PlayedEntry, type ReaderLens, type ReaderSession, type ReaderSource,
+  lensAppliesTo, type PlayedEntry, type ReaderLens, type ReaderSession, type ReaderSource, type ReadinessBand,
 } from '@/utils/readerSession';
+import { safeJsonParse } from '@/utils/safeJson';
 
 // Ensure worker is configured
 pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
@@ -126,8 +127,24 @@ const SheetReaderMode: React.FC = () => {
   const [undoStack, setUndoStack] = useState<UndoEntry[]>([]);
 
   const [browserOpen, setBrowserOpen] = useState(false);
-  const [browserTab, setBrowserTab] = useState<BrowserTab>('current');
+  const [browserTab, setBrowserTabState] = useState<BrowserTab>(() => {
+    const saved = localStorage.getItem('reader_browser_tab');
+    return saved === 'current' || saved === 'setlists' || saved === 'library' || saved === 'played' ? saved : 'current';
+  });
+  const setBrowserTab = useCallback((tab: BrowserTab) => {
+    setBrowserTabState(tab);
+    localStorage.setItem('reader_browser_tab', tab);
+  }, []);
   const [focusSearchToken, setFocusSearchToken] = useState(0);
+  const [clearSearchToken, setClearSearchToken] = useState(0);
+  const [bands, setBands] = useState<ReadinessBand[]>(() => {
+    const saved = safeJsonParse<number[]>(localStorage.getItem('reader_readiness_bands'), []);
+    return (Array.isArray(saved) ? saved : []).filter((b): b is ReadinessBand => b === 0 || b === 25 || b === 50 || b === 75);
+  });
+  const handleBandsChange = useCallback((next: ReadinessBand[]) => {
+    setBands(next);
+    localStorage.setItem('reader_readiness_bands', JSON.stringify(next));
+  }, []);
   const [isReadinessWizardOpen, setIsReadinessWizardOpen] = useState(false);
   const [isAudioPlayerVisible, setIsAudioPlayerVisible] = useState(() => localStorage.getItem('reader_audio_player') !== 'hidden');
   const [isPortrait, setIsPortrait] = useState(window.innerHeight > window.innerWidth);
@@ -151,8 +168,8 @@ const SheetReaderMode: React.FC = () => {
   const sourceReady = masterLoaded && (session.source.kind !== 'setlist' || loadedSourceKey === srcKey);
 
   const queue = useMemo(
-    () => buildQueue(sourceSongs, session.source, lens, session.shuffleOrder),
-    [sourceSongs, session.source, lens, session.shuffleOrder],
+    () => buildQueue(sourceSongs, session.source, lens, session.shuffleOrder, bands),
+    [sourceSongs, session.source, lens, session.shuffleOrder, bands],
   );
 
   const detourSong = useMemo(
@@ -170,14 +187,19 @@ const SheetReaderMode: React.FC = () => {
 
   const queueLabel = useMemo(() => {
     const src = session.source;
-    if (src.kind === 'library') return lens === 'practice' ? 'Library' : `Library · ${LENS_LABELS[lens].short}`;
+    if (src.kind === 'library') {
+      const parts = ['Library'];
+      if (lens !== 'practice') parts.push(LENS_LABELS[lens].short);
+      if (bands.length > 0) parts.push(bands.map(b => `${b}–${b + 25}%`).join(', '));
+      return parts.join(' · ');
+    }
     if (src.kind === 'custom') return src.label;
     const setlist = setlists.find(s => s.id === src.setlistId);
     const name = setlist?.name || 'Setlist';
     if (src.setGroup == null) return name;
     const setName = setlist?.set_names?.[String(src.setGroup)] || (src.setGroup === 99 ? 'Spares' : `Set ${src.setGroup}`);
     return `${name} · ${setName}`;
-  }, [session.source, setlists, lens]);
+  }, [session.source, setlists, lens, bands]);
 
   const loadSetlistSongs = useCallback(async (setlistId: string): Promise<SetlistSong[]> => {
     const { data, error } = await supabase
@@ -577,14 +599,16 @@ const SheetReaderMode: React.FC = () => {
     localStorage.setItem('reader_mode', next);
   }, []);
 
-  const openBrowser = useCallback((tab: BrowserTab | 'search') => {
+  /** 'resume' reopens the panel exactly as you left it. */
+  const openBrowser = useCallback((tab: BrowserTab | 'search' | 'resume') => {
     if (tab === 'search') {
       setFocusSearchToken(t => t + 1);
-    } else {
+    } else if (tab !== 'resume') {
       setBrowserTab(tab);
+      setClearSearchToken(t => t + 1);
     }
     setBrowserOpen(true);
-  }, []);
+  }, [setBrowserTab]);
 
   // ---------------------------------------------------------------------------
   // Charts
@@ -883,7 +907,12 @@ const SheetReaderMode: React.FC = () => {
     );
   }
 
-  const guardrailsHideEverything = lensAppliesTo(session.source) && lens !== 'practice' && sourceSongs.length > 0 && queue.length === 0;
+  const activeFilterNames = [
+    ...(lens !== 'practice' ? [`“${LENS_LABELS[lens].short}”`] : []),
+    ...(bands.length > 0 ? [`readiness ${bands.map(b => `${b}–${b + 25}%`).join(', ')}`] : []),
+  ];
+  const guardrailsHideEverything = lensAppliesTo(session.source) && activeFilterNames.length > 0 && sourceSongs.length > 0 && queue.length === 0;
+  const clearAllFilters = () => { handleLensChange('practice'); handleBandsChange([]); };
 
   return (
     <div
@@ -895,6 +924,9 @@ const SheetReaderMode: React.FC = () => {
         tab={browserTab}
         onTabChange={setBrowserTab}
         focusSearchToken={focusSearchToken}
+        clearSearchToken={clearSearchToken}
+        bands={bands}
+        onBandsChange={handleBandsChange}
         onClose={() => setBrowserOpen(false)}
         library={fullMasterRepertoire}
         queue={queue}
@@ -974,6 +1006,18 @@ const SheetReaderMode: React.FC = () => {
           onClick={handleChartClick}
         >
           <KeyReminderPill isVisible={showKeyReminder} targetKey={effectiveTargetKey} pitch={effectivePitch} />
+
+          {/* Forced chart type missing for this song: say so instead of showing a blank page. */}
+          {currentSong && isReadableChart(currentSong) && !isZenMode && (
+            (readerResource === 'force-pdf' && !isPdfView) || (readerResource === 'force-chords' && isPdfView)
+          ) && (
+            <div className={cn(
+              "pointer-events-none absolute left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full border border-amber-500/30 bg-slate-900/90 px-3 py-1.5 text-xs font-semibold text-amber-300 shadow-lg backdrop-blur-md",
+              isAudioPlayerVisible ? "bottom-24 md:bottom-28" : "bottom-12",
+            )}>
+              No {readerResource === 'force-pdf' ? 'PDF' : 'chords'} · showing {isPdfView ? 'PDF' : 'chords'}
+            </div>
+          )}
 
           {/* Edge-tap feedback so you can see the page turn registered. */}
           {edgeFlash && (
@@ -1070,17 +1114,17 @@ const SheetReaderMode: React.FC = () => {
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-500/20 text-indigo-400"><SlidersHorizontal className="h-8 w-8" /></div>
                 <div>
                   <h3 className="text-lg font-bold text-white">
-                    {!sourceReady ? 'Opening…' : guardrailsHideEverything ? `No ${LENS_LABELS[lens].short.toLowerCase()} songs` : 'Nothing in this list'}
+                    {!sourceReady ? 'Opening…' : guardrailsHideEverything ? 'Your filters hide every song' : 'Nothing in this list'}
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-slate-400">
                     {guardrailsHideEverything
-                      ? `The “${LENS_LABELS[lens].short}” guardrail is hiding every song here.`
+                      ? `No song matches ${activeFilterNames.join(' and ')}.`
                       : 'Pick a setlist, or search for any song.'}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-3">
                   {guardrailsHideEverything && (
-                    <Button onClick={() => handleLensChange('practice')} className="h-12 rounded-xl bg-indigo-600 px-6 text-sm font-semibold text-white hover:bg-indigo-500">Show all songs</Button>
+                    <Button onClick={clearAllFilters} className="h-12 rounded-xl bg-indigo-600 px-6 text-sm font-semibold text-white hover:bg-indigo-500">Clear filters</Button>
                   )}
                   <Button variant="outline" onClick={() => openBrowser('setlists')} className="h-12 rounded-xl border-white/10 bg-slate-800 px-6 text-sm font-semibold text-slate-200">Setlists</Button>
                   <Button variant="outline" onClick={() => openBrowser('search')} className="h-12 rounded-xl border-white/10 bg-slate-800 px-6 text-sm font-semibold text-slate-200">Search</Button>

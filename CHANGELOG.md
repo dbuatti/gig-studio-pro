@@ -6,6 +6,14 @@ All notable changes to Gig Studio Pro are documented here.
 
 The reader is now the front end for gigs; the dashboard is the studio for prep.
 
+### Follow-up (same day)
+
+- The reader menu remembers where you were: tab, search, open setlist/set and scroll position, across closing it and across reloads. The new ☰ Menu button reopens it exactly as you left it (Setlists/Library buttons still jump to those tabs).
+- "Has chart" now counts any PDF score, lead sheet or chord chart. A preferred reader is no longer required.
+- Readiness filter: 0–25%, 25–50%, 50–75%, 75–100% (pick any combination), shown as removable chips.
+- "Show charts: Auto · All PDFs · All chords" switch at the top of the menu (also in ⋯). If a song lacks the forced type it shows what it has, with a small note.
+- Empty-list screen names the filters responsible and clears them all.
+
 ### Added
 
 - ForScore-style reader navigation: Setlists, Library and Search buttons top-left; song, position ("3/16 · Gig · Set 1") and shuffle state in the centre.

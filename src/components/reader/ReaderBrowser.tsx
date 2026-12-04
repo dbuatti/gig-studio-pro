@@ -11,9 +11,27 @@ import { calculateReadiness } from '@/utils/repertoireSync';
 import { formatKey } from '@/utils/keyUtils';
 import {
   LENS_LABELS, findInQueue, formatNightForCopy, groupHistoryByNight, isReadableChart, lensAppliesTo,
-  masterIdOf, passesLens, sameSource, searchLibrary,
-  type PlayedEntry, type ReaderLens, type ReaderSource,
+  masterIdOf, passesLens, passesFilters, sameSource, searchLibrary, READINESS_BANDS, bandLabel,
+  type PlayedEntry, type ReaderLens, type ReaderSource, type ReadinessBand,
 } from '@/utils/readerSession';
+import { safeJsonParse } from '@/utils/safeJson';
+
+const UI_KEY = 'reader_browser_ui_v1';
+interface BrowserUiState {
+  query: string;
+  expandedSetlist: string | null;
+  expandedSet: string | null;
+  scroll: Partial<Record<BrowserTab, number>>;
+}
+const loadUi = (): BrowserUiState => {
+  const saved = safeJsonParse<Partial<BrowserUiState>>(localStorage.getItem(UI_KEY), {});
+  return {
+    query: typeof saved.query === 'string' ? saved.query : '',
+    expandedSetlist: typeof saved.expandedSetlist === 'string' ? saved.expandedSetlist : null,
+    expandedSet: typeof saved.expandedSet === 'string' ? saved.expandedSet : null,
+    scroll: saved.scroll && typeof saved.scroll === 'object' ? saved.scroll : {},
+  };
+};
 
 export type BrowserTab = 'current' | 'setlists' | 'library' | 'played';
 export type ReaderResourceChoice = 'default' | 'force-pdf' | 'force-chords';
@@ -31,6 +49,8 @@ interface ReaderBrowserProps {
   onTabChange: (tab: BrowserTab) => void;
   /** Incremented to focus the search box (e.g. the header search button). */
   focusSearchToken: number;
+  /** Incremented when a specific tab is requested, so an old search doesn't cover it. */
+  clearSearchToken: number;
   onClose: () => void;
   library: SetlistSong[];
   queue: SetlistSong[];
@@ -46,6 +66,8 @@ interface ReaderBrowserProps {
   onSelectQueueIndex: (index: number) => void;
   lens: ReaderLens;
   onLensChange: (lens: ReaderLens) => void;
+  bands: ReadinessBand[];
+  onBandsChange: (bands: ReadinessBand[]) => void;
   resource: ReaderResourceChoice;
   onResourceChange: (resource: ReaderResourceChoice) => void;
   isShuffled: boolean;
@@ -55,9 +77,9 @@ interface ReaderBrowserProps {
 }
 
 const RESOURCE_LABEL: Record<ReaderResourceChoice, string> = {
-  default: 'Preferred chart',
-  'force-pdf': 'PDFs first',
-  'force-chords': 'Chords first',
+  default: 'Auto',
+  'force-pdf': 'All PDFs',
+  'force-chords': 'All chords',
 };
 
 const setLabel = (group: number, names?: Record<string, string> | null) =>
@@ -136,36 +158,55 @@ const Badge: React.FC<{ tone: 'amber' | 'slate' | 'indigo'; children: React.Reac
 
 const ReaderBrowser: React.FC<ReaderBrowserProps> = (props) => {
   const {
-    isOpen, tab, onTabChange, focusSearchToken, onClose, library, queue, queueLabel, currentSong,
+    isOpen, tab, onTabChange, focusSearchToken, clearSearchToken, onClose, library, queue, queueLabel, currentSong,
     currentQueueIndex, isDetour, source, setlists, loadSetlistSongs, onPlaySource, onOpenSong,
-    onSelectQueueIndex, lens, onLensChange, resource, onResourceChange, isShuffled, onToggleShuffle,
+    onSelectQueueIndex, lens, onLensChange, bands, onBandsChange, resource, onResourceChange, isShuffled, onToggleShuffle,
     history, keyPreference,
   } = props;
 
-  const [query, setQuery] = useState('');
+  // The panel remembers where you were (search, open setlist/set, scroll per
+  // tab) across closing it and across reloads.
+  const initialUi = useRef<BrowserUiState>(loadUi()).current;
+  const [query, setQuery] = useState(initialUi.query);
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [expandedSetlist, setExpandedSetlist] = useState<string | null>(
-    source.kind === 'setlist' ? source.setlistId : null,
+    initialUi.expandedSetlist ?? (source.kind === 'setlist' ? source.setlistId : null),
   );
-  const [expandedSet, setExpandedSet] = useState<string | null>(null);
+  const [expandedSet, setExpandedSet] = useState<string | null>(initialUi.expandedSet);
+  const scrollRef = useRef<Partial<Record<BrowserTab, number>>>(initialUi.scroll);
+  const saveUi = () => {
+    try {
+      localStorage.setItem(UI_KEY, JSON.stringify({ query, expandedSetlist, expandedSet, scroll: scrollRef.current }));
+    } catch { /* ignore */ }
+  };
+  useEffect(saveUi, [query, expandedSetlist, expandedSet]); // eslint-disable-line react-hooks/exhaustive-deps
   const [setlistSongs, setSetlistSongs] = useState<Record<string, SetlistSong[] | 'loading'>>({});
   const [copiedNight, setCopiedNight] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen && focusSearchToken > 0) {
-      // Wait for the slide-in so iOS actually raises the keyboard.
-      const t = window.setTimeout(() => searchRef.current?.focus(), 60);
+      // Wait for the slide-in so iOS actually raises the keyboard. Select the
+      // last search so you can type straight over it.
+      const t = window.setTimeout(() => { searchRef.current?.focus(); searchRef.current?.select(); }, 60);
       return () => window.clearTimeout(t);
     }
   }, [focusSearchToken, isOpen]);
 
-  // Keep the current song in view when the list opens.
+  useEffect(() => { if (clearSearchToken > 0) setQuery(''); }, [clearSearchToken]);
+
+  // Save scroll positions when the panel closes.
+  useEffect(() => { if (!isOpen) saveUi(); }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Reopen where you left off: restore the tab's scroll position, or, the
+  // first time, bring the current song into view.
   useEffect(() => {
     if (!isOpen || query) return;
     const t = window.setTimeout(() => {
-      listRef.current?.querySelector('[data-current="true"]')?.scrollIntoView({ block: 'center' });
-    }, 80);
+      const saved = scrollRef.current[tab];
+      if (typeof saved === 'number' && listRef.current) listRef.current.scrollTop = saved;
+      else listRef.current?.querySelector('[data-current="true"]')?.scrollIntoView({ block: 'center' });
+    }, 60);
     return () => window.clearTimeout(t);
   }, [isOpen, tab, query]);
 
@@ -178,7 +219,11 @@ const ReaderBrowser: React.FC<ReaderBrowserProps> = (props) => {
   }, [expandedSetlist, loadSetlistSongs, setlistSongs]);
 
   // Guardrails narrow the Library tab always, and the current list when it's a browsing list.
-  const guardrailsActive = lens !== 'practice' && (tab === 'library' || lensAppliesTo(source));
+  const filtersApply = tab === 'library' || lensAppliesTo(source);
+  const guardrailsActive = lens !== 'practice' && filtersApply;
+  const bandsActive = bands.length > 0 && filtersApply;
+  const toggleBand = (band: ReadinessBand) =>
+    onBandsChange(bands.includes(band) ? bands.filter(b => b !== band) : [...bands, band].sort((a, b) => a - b) as ReadinessBand[]);
   const results = useMemo(() => searchLibrary(library, query), [library, query]);
   const resultGroups = useMemo(() => {
     const inList: SetlistSong[] = [];
@@ -190,8 +235,8 @@ const ReaderBrowser: React.FC<ReaderBrowserProps> = (props) => {
   }, [results, queue]);
 
   const libraryList = useMemo(
-    () => library.filter(s => passesLens(s, lens)),
-    [library, lens],
+    () => library.filter(s => passesFilters(s, lens, bands)),
+    [library, lens, bands],
   );
 
   const nights = useMemo(() => groupHistoryByNight(history), [history]);
@@ -410,7 +455,22 @@ const ReaderBrowser: React.FC<ReaderBrowserProps> = (props) => {
             </button>
           ))}
         </div>
-        <p className="mt-1.5 text-xs text-slate-500">{LENS_LABELS[lens].hint} Search always looks through everything.</p>
+        <p className="mt-1.5 text-xs text-slate-500">{LENS_LABELS[lens].hint}</p>
+        <p className="mb-1.5 mt-3 text-[10px] font-bold uppercase tracking-widest text-slate-500">Readiness <span className="normal-case tracking-normal text-slate-600">(pick any; none = all)</span></p>
+        <div className="grid grid-cols-4 gap-1 rounded-xl bg-white/5 p-1" role="group" aria-label="Readiness bands">
+          {READINESS_BANDS.map(band => (
+            <button
+              key={band}
+              type="button"
+              aria-pressed={bands.includes(band)}
+              onClick={() => toggleBand(band)}
+              className={cn('min-h-10 rounded-lg font-mono text-xs font-semibold tabular-nums transition-colors', bands.includes(band) ? 'bg-amber-500/25 text-amber-200' : 'text-slate-400 hover:text-white')}
+            >
+              {bandLabel(band)}
+            </button>
+          ))}
+        </div>
+        <p className="mt-1.5 text-xs text-slate-500">Search always looks through everything.</p>
         <div className="mt-3 flex items-center gap-2">
           <button
             type="button"
@@ -508,6 +568,17 @@ const ReaderBrowser: React.FC<ReaderBrowserProps> = (props) => {
                   {LENS_LABELS[lens].short} <X className="h-3.5 w-3.5" />
                 </button>
               )}
+              {bandsActive && !showResults && bands.map(band => (
+                <button
+                  key={band}
+                  type="button"
+                  onClick={() => toggleBand(band)}
+                  className="inline-flex h-7 items-center gap-1 rounded-full bg-amber-500/20 pl-2.5 pr-1.5 font-mono text-xs font-semibold text-amber-300"
+                  aria-label={`Remove readiness filter ${bandLabel(band)}`}
+                >
+                  {bandLabel(band)} <X className="h-3.5 w-3.5" />
+                </button>
+              ))}
               {resource !== 'default' && (
                 <button
                   type="button"
@@ -566,8 +637,33 @@ const ReaderBrowser: React.FC<ReaderBrowserProps> = (props) => {
               ))}
             </div>
           )}
+          {!showResults && (
+            <div className="mt-2 flex items-center gap-2">
+              <span className="shrink-0 text-[10px] font-bold uppercase tracking-widest text-slate-500">Show charts</span>
+              <div className="grid flex-1 grid-cols-3 gap-1 rounded-xl bg-white/5 p-1" role="radiogroup" aria-label="Which chart to show for every song">
+                {(['default', 'force-pdf', 'force-chords'] as const).map(r => (
+                  <button
+                    key={r}
+                    type="button"
+                    role="radio"
+                    aria-checked={resource === r}
+                    onClick={() => onResourceChange(r)}
+                    title={r === 'default' ? "Each song's preferred chart" : r === 'force-pdf' ? 'Every song shows its PDF score / lead sheet' : 'Every song shows its chord chart'}
+                    className={cn('min-h-9 rounded-lg text-xs font-semibold transition-colors', resource === r ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white')}
+                  >
+                    {RESOURCE_LABEL[r]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
-        <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <div
+          ref={listRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+          style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+          onScroll={(e) => { if (!query) scrollRef.current = { ...scrollRef.current, [tab]: e.currentTarget.scrollTop }; }}
+        >
           {showResults ? renderSearch()
             : tab === 'current' ? renderCurrent()
             : tab === 'setlists' ? renderSetlists()

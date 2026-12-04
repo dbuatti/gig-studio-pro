@@ -11,7 +11,7 @@ import { formatKey, ALL_KEYS_SHARP, ALL_KEYS_FLAT } from '@/utils/keyUtils';
 import {
   ArrowLeft, Search, Minus, Plus, FileText, Headphones, Ruler, Edit3, Trash2, MoreHorizontal, Settings2,
   Shuffle, Frown, Meh, Smile, SlidersHorizontal, Play, Pause, ListMusic, Library, Undo2, CornerUpLeft,
-  Hand, Check, Home,
+  Hand, Check, Home, Menu,
 } from 'lucide-react';
 import { SetlistSong } from '@/components/SetlistManager';
 import { KeyPreference } from '@/hooks/use-settings';
@@ -27,7 +27,7 @@ interface SheetReaderHeaderProps {
   isShuffled: boolean;
   detourReturnName?: string | null;
   onReturnFromDetour: () => void;
-  onOpenBrowser: (tab: BrowserTab | 'search') => void;
+  onOpenBrowser: (tab: BrowserTab | 'search' | 'resume') => void;
   onClose: () => void;
   onOpenReadinessWizard: () => void;
   keyPreference: KeyPreference;
@@ -75,7 +75,10 @@ const SheetReaderHeader: React.FC<SheetReaderHeaderProps> = (p) => {
       <div className="flex h-16 items-center gap-2 px-2 md:px-3" style={{ paddingLeft: 'max(0.5rem, env(safe-area-inset-left))', paddingRight: 'max(0.5rem, env(safe-area-inset-right))' }}>
         {/* Left: ForScore-style navigation */}
         <nav className="flex shrink-0 items-center gap-1" aria-label="Reader navigation">
-          <button type="button" onClick={() => p.onOpenBrowser('setlists')} className={iconBtn} aria-label="Setlists" title="Setlists">
+          <button type="button" onClick={() => p.onOpenBrowser('resume')} className={iconBtn} aria-label="Menu" title="Menu: reopens where you left off">
+            <Menu className="h-5 w-5" />
+          </button>
+          <button type="button" onClick={() => p.onOpenBrowser('setlists')} className={cn(iconBtn, "hidden sm:inline-flex")} aria-label="Setlists" title="Setlists">
             <ListMusic className="h-5 w-5" /><span className="hidden text-sm font-semibold xl:inline">Setlists</span>
           </button>
           <button type="button" onClick={() => p.onOpenBrowser('library')} className={cn(iconBtn, "hidden sm:inline-flex")} aria-label="Library" title="Library">
@@ -239,9 +242,9 @@ const SheetReaderHeader: React.FC<SheetReaderHeaderProps> = (p) => {
                 <DropdownMenuSeparator className="bg-white/5" />
                 <DropdownMenuLabel className="text-[10px] uppercase tracking-widest text-slate-500">Chart to show</DropdownMenuLabel>
                 {([
-                  { value: 'default', label: "Each song's preferred chart", icon: SlidersHorizontal },
-                  { value: 'force-pdf', label: 'PDFs first', icon: FileText },
-                  { value: 'force-chords', label: 'Chords first', icon: ListMusic },
+                  { value: 'default', label: "Auto (each song's preferred)", icon: SlidersHorizontal },
+                  { value: 'force-pdf', label: 'All songs as PDFs', icon: FileText },
+                  { value: 'force-chords', label: 'All songs as chord charts', icon: ListMusic },
                 ] as const).map(({ value, label, icon: Icon }) => (
                   <DropdownMenuItem key={value} onClick={() => p.onReaderResourceChange(value)} className={item}>
                     <Icon className="h-4 w-4 text-indigo-400" /> {label}

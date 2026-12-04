@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SetlistSong } from '@/components/SetlistManager';
 import { matchesSearch, normalizeSearch } from './searchUtils';
+import { calculateReadiness } from './repertoireSync';
 import {
   appendHistory,
   applyOrder,
@@ -8,6 +9,7 @@ import {
   findInQueue,
   freshSession,
   groupHistoryByNight,
+  inBand,
   loadReaderSession,
   nightKey,
   READER_SESSION_KEY,
@@ -79,6 +81,29 @@ describe('reader queue', () => {
     const queue = buildQueue(songs, restored.source, 'practice', restored.shuffleOrder);
     expect(queue.map(s => s.id)).toEqual(['d', 'b', 'a', 'c']);
     expect(findInQueue(queue, restored.currentKey)).toBe(1);
+  });
+
+  it('"Has chart" counts PDF scores, lead sheets and chords without a preferred reader', () => {
+    const library = [
+      song('pdf', 'Score', { pdfUrl: 'x' }),
+      song('ls', 'Lead', { leadsheetUrl: 'y' }),
+      song('ch', 'Chords', { ug_chords_text: 'C G Am F' }),
+      song('none', 'Nothing'),
+    ];
+    expect(buildQueue(library, { kind: 'library' }, 'preferred', null).map(s => s.id)).toEqual(['pdf', 'ls', 'ch']);
+  });
+
+  it('readiness bands include their edges once and combine', () => {
+    expect(inBand(0, 0)).toBe(true);
+    expect(inBand(25, 0)).toBe(false);
+    expect(inBand(25, 25)).toBe(true);
+    expect(inBand(100, 75)).toBe(true);
+    expect(inBand(74, 75)).toBe(false);
+    const library = [song('a', 'A'), song('b', 'B', { pdfUrl: 'x' })];
+    const queueAll = buildQueue(library, { kind: 'library' }, 'practice', null, []);
+    expect(queueAll).toHaveLength(2);
+    const lowOnly = buildQueue(library, { kind: 'library' }, 'practice', null, [0]);
+    expect(lowOnly.every(s => inBand(calculateReadiness(s), 0))).toBe(true);
   });
 
   it('guardrails narrow the library but never a chosen setlist', () => {

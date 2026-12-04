@@ -46,8 +46,8 @@ export const READER_HISTORY_KEY = 'reader_history_v1';
 
 export const LENS_LABELS: Record<ReaderLens, { short: string; long: string; hint: string }> = {
   practice: { short: 'All songs', long: 'All songs', hint: 'No guardrails: every song in your library.' },
-  preferred: { short: 'Has chart', long: 'Songs with a chosen chart', hint: 'Only songs with a preferred reader chart.' },
-  live: { short: 'Gig-ready', long: 'Gig-ready songs', hint: 'Songs you rated singable with 70%+ readiness.' },
+  preferred: { short: 'Has chart', long: 'Songs with a chart', hint: 'Songs with a PDF score, lead sheet or chord chart.' },
+  live: { short: 'Gig-ready', long: 'Gig-ready songs', hint: 'Songs with a chart that you rated singable, at 70%+ readiness.' },
 };
 
 export const masterIdOf = (s: SetlistSong): string => s.master_id || s.id;
@@ -60,9 +60,26 @@ export const hasPreferredReader = (s: SetlistSong): boolean =>
 
 export const passesLens = (s: SetlistSong, lens: ReaderLens): boolean => {
   if (lens === 'practice') return true;
-  if (lens === 'preferred') return hasPreferredReader(s) && isReadableChart(s);
-  return hasPreferredReader(s) && isReadableChart(s) && calculateReadiness(s) >= 70 && (s.comfort_level || 0) > 0;
+  // Any chart counts: PDF score, lead sheet or chords. A "preferred reader"
+  // choice is not required.
+  if (lens === 'preferred') return isReadableChart(s);
+  return isReadableChart(s) && calculateReadiness(s) >= 70 && (s.comfort_level || 0) > 0;
 };
+
+/** Readiness bands, by lower bound: 0–25, 25–50, 50–75, 75–100. */
+export type ReadinessBand = 0 | 25 | 50 | 75;
+export const READINESS_BANDS: ReadinessBand[] = [0, 25, 50, 75];
+export const bandLabel = (band: ReadinessBand) => `${band}–${band + 25}%`;
+
+export const inBand = (readiness: number, band: ReadinessBand): boolean =>
+  readiness >= band && (band === 75 ? readiness <= 100 : readiness < band + 25);
+
+/** No bands selected means every readiness. */
+export const passesBands = (s: SetlistSong, bands: ReadinessBand[]): boolean =>
+  bands.length === 0 || bands.some(b => inBand(calculateReadiness(s), b));
+
+export const passesFilters = (s: SetlistSong, lens: ReaderLens, bands: ReadinessBand[] = []): boolean =>
+  passesLens(s, lens) && passesBands(s, bands);
 
 /** Guardrails only narrow browsing lists. A setlist you picked is never filtered. */
 export const lensAppliesTo = (source: ReaderSource): boolean => source.kind !== 'setlist';
@@ -107,9 +124,10 @@ export const buildQueue = (
   source: ReaderSource,
   lens: ReaderLens,
   shuffleOrder: string[] | null,
+  bands: ReadinessBand[] = [],
 ): SetlistSong[] => {
   const ordered = applyOrder(sourceSongs, shuffleOrder);
-  return lensAppliesTo(source) ? ordered.filter(s => passesLens(s, lens)) : ordered;
+  return lensAppliesTo(source) ? ordered.filter(s => passesFilters(s, lens, bands)) : ordered;
 };
 
 /** Finds a song in the queue by its own key or by master id. */
