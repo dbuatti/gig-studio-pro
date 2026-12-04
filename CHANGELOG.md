@@ -2,6 +2,36 @@
 
 All notable changes to Gig Studio Pro are documented here.
 
+## [Unreleased] — 2026-12-04 · Reader-first uplift (iPad Pro)
+
+The reader is now the front end for gigs; the dashboard is the studio for prep.
+
+### Added
+
+- ForScore-style reader navigation: Setlists, Library and Search buttons top-left; song, position ("3/16 · Gig · Set 1") and shuffle state in the centre.
+- Song browser panel with Now / Setlists / Library / Played tabs. Pick any setlist and set (or whole gig) from inside the reader.
+- Search always looks through the whole library, whatever filters are on. Songs outside your guardrails are labelled, not hidden.
+- Requests: a song opened from search that isn't in the current list shows a "Back to …" button. Next/Prev also return you to where you were.
+- Active filters appear as removable chips: in the reader's search bar and under the dashboard gig and repertoire searches ("Clear all").
+- Tap zones: tap the left or right ~28% of a PDF to turn pages, tap the middle for full-screen with no chrome. Can be turned off in the ⋯ menu.
+- Undo for in-reader changes (key, rating, chart choice): header button, toast action, ⌘Z.
+- Played log: songs you stay on for 20s+ are recorded per night (a gig past midnight counts as one night), with "Copy list".
+- Option to open the app straight into the reader ("Open the app in the reader").
+- iPad keyboard and Bluetooth page-turner support: ←/→, PageUp/PageDown, ↑/↓ on PDFs, / or ⌘K search, L setlists, S shuffle, Esc back/close.
+
+### Fixed
+
+- Shuffle is saved: Next/Prev, search jumps, trips to the dashboard and iOS reloads keep the same shuffled order and song. Shuffle keeps the current song first; unshuffle restores the original order.
+- Search ignores punctuation: "love" finds "L.O.V.E", "dont" finds "Don't", "rock n roll" finds "Rock-n-Roll"; words can match across title and artist.
+- The reader no longer silently inherits the dashboard's search text and filters.
+- "PDFs first / Chords first" now prefers a chart type instead of hiding songs without it.
+- A chosen setlist is never filtered by guardrails; guardrails apply to library browsing only.
+- Whole-gig order now sorts by set, then running order (previously sets could interleave).
+- The set-break dialog no longer fires on every song while shuffled.
+- Less twitchy taps and swipes: a drag, scroll or long press no longer toggles full-screen; swipes need ~70px; double-fired page turns are debounced.
+- PDF text layer removed in the reader (stopped iPad long-press selection), pages fit above the audio player and keep their size between songs.
+- Full height uses `100dvh` and respects iPad safe areas.
+
 ## [Unreleased] — 2026-11-30
 
 ### Added

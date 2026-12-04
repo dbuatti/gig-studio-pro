@@ -23,7 +23,8 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import SetlistFilters, { FilterState, DEFAULT_FILTERS } from './SetlistFilters';
 import { calculateReadiness, syncToMasterRepertoire, getReadinessBreakdown as buildReadinessBreakdown } from '@/utils/repertoireSync';
 import { getChartStatus } from '@/utils/chartStatus';
-import { normalizeSearch } from '@/utils/searchUtils';
+import { matchesSearch } from '@/utils/searchUtils';
+import ActiveFilterChips from '@/components/ActiveFilterChips';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { SheetLink } from './LinkDisplayOverlay';
 import { sortSongsByStrategy, analyzeEnergyFatigue } from '@/utils/SetlistGenerator';
@@ -302,13 +303,8 @@ const SetlistManager: React.FC<SetlistManagerProps> = ({
 
   const processedSongs = useMemo(() => {
     let songs = [...rawSongs];
-    const q = normalizeSearch(searchTerm);
-    
-    if (q) {
-      songs = songs.filter(s =>
-        normalizeSearch(s.name).includes(q) ||
-        normalizeSearch(s.artist || '').includes(q)
-      );
+    if (searchTerm.trim()) {
+      songs = songs.filter(s => matchesSearch([s.name, s.artist], searchTerm));
     }
 
     if (sortMode === 'ready') {
@@ -564,6 +560,13 @@ const SetlistManager: React.FC<SetlistManagerProps> = ({
         vibeCheckCount={rawSongs.filter(s => !s.energy_level && s.name && s.artist).length}
         searchTerm={searchTerm}
         setSearchTerm={setSearchTerm}
+      />
+
+      <ActiveFilterChips
+        filters={activeFilters}
+        onChange={setActiveFilters}
+        searchTerm={searchTerm}
+        onClearSearch={() => setSearchTerm('')}
       />
 
       <AnimatePresence>

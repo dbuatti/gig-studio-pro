@@ -3,7 +3,7 @@
 import { SetlistSong } from "@/components/SetlistManager";
 import { FilterState } from "@/components/SetlistFilters";
 import { calculateReadiness } from "./repertoireSync";
-import { normalizeSearch } from "./searchUtils";
+import { matchesSearch } from "./searchUtils";
 
 /**
  * Applies search and matrix filters without changing the source order.
@@ -17,14 +17,9 @@ export const filterSongs = (
   activeSetlistSongs?: SetlistSong[]
 ): SetlistSong[] => {
   let filtered = [...songs];
-  const q = normalizeSearch(searchTerm);
-
   filtered = filtered.filter(s => {
-    // Search match
-    const matchesSearch = normalizeSearch(s.name).includes(q) ||
-                          normalizeSearch(s.artist || '').includes(q) ||
-                          s.user_tags?.some(tag => normalizeSearch(tag).includes(q));
-    if (!matchesSearch) return false;
+    // Search match (punctuation-insensitive: "love" finds "L.O.V.E")
+    if (!matchesSearch([s.name, s.artist, ...(s.user_tags || [])], searchTerm)) return false;
     
     // Filter criteria
     const readiness = calculateReadiness(s);

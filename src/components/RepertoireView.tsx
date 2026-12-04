@@ -1,5 +1,6 @@
 "use client";
 
+import ActiveFilterChips from '@/components/ActiveFilterChips';
 import React, { useState, useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Input } from "@/components/ui/input";
@@ -255,6 +256,15 @@ const RepertoireView: React.FC<RepertoireViewProps> = ({
             </div>
           </div>
           
+          <div className="mt-3">
+            <ActiveFilterChips
+              filters={activeFilters}
+              onChange={setActiveFilters}
+              searchTerm={searchTerm}
+              onClearSearch={() => setSearchTerm("")}
+              hiddenCount={repertoire.length - filteredAndSortedRepertoire.length}
+            />
+          </div>
           <AnimatePresence>
             {isFilterOpen && (
               <motion.div

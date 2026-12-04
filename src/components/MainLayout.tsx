@@ -50,7 +50,13 @@ const KeepAliveWorker = () => {
 const RootRoute = () => {
   const { session, loading } = useAuth();
   if (loading) return <LoadingSpinner />;
-  return session ? <Index /> : <Landing />;
+  if (!session) return <Landing />;
+  // "Reader is home": open straight into the reader on launch. Leaving the
+  // reader for the studio sets a flag so the dashboard isn't bounced back.
+  if (localStorage.getItem('reader_is_home') === '1' && sessionStorage.getItem('reader_left_for_studio') !== '1') {
+    return <Navigate to="/sheet-reader" replace />;
+  }
+  return <Index />;
 };
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {

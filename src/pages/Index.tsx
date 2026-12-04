@@ -47,6 +47,7 @@ import DashboardModals from '@/components/dashboard/DashboardModals';
 import { sortSongsByStrategy, type SortMode, type FlowStrategy } from '@/utils/SetlistGenerator';
 import { calculateSemitones } from '@/utils/keyUtils';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { startReaderSession } from '@/utils/readerSession';
 
 const Index = () => {
   const navigate = useNavigate();
@@ -111,6 +112,18 @@ const Index = () => {
 
   const { activeSong, isAutoplayActive } = playback;
 
+  /**
+   * Open the reader on a song. If the song is in the gig you're looking at,
+   * the reader opens that gig so Next/Prev follow its running order;
+   * otherwise it opens your whole library.
+   */
+  const openReaderAt = useCallback((songId: string | null) => {
+    const inGig = !!activeSetlist && !!songId && activeSetlist.songs.some(s => s.id === songId || s.master_id === songId);
+    navigate(inGig && activeSetlistId
+      ? startReaderSession({ kind: 'setlist', setlistId: activeSetlistId, setGroup: null }, { startId: songId })
+      : startReaderSession({ kind: 'library' }, { startId: songId }));
+  }, [activeSetlist, activeSetlistId, navigate]);
+
   // Global keyboard shortcuts (R = Sheet Reader, P = Stage Mode, ? = cheat sheet, etc.)
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -141,7 +154,7 @@ const Index = () => {
         case 'r':
         case 'R':
           e.preventDefault();
-          sessionStorage.setItem('reader_fresh_open', '1'); sessionStorage.removeItem('reader_current_song_id'); navigate((activeSong?.master_id || activeSong?.id) ? `/sheet-reader/${activeSong?.master_id || activeSong?.id}` : '/sheet-reader');
+          openReaderAt(activeSong?.master_id || activeSong?.id || null);
           break;
         case 'h':
         case 'H':
@@ -162,7 +175,7 @@ const Index = () => {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [activeSong?.master_id, activeSong?.id, navigate, audio]);
+  }, [activeSong?.master_id, activeSong?.id, navigate, audio, openReaderAt]);
 
   // Selecting a song loads it (and plays it while a set is running), and makes
   // the current setlist view the play queue so next/prev behave as expected.
@@ -231,11 +244,11 @@ const Index = () => {
       showWarning("No songs with a selected reader. Set a Preferred Reader (Full Score / Lead Sheet) on each song first.");
       return;
     }
-    const shuffled = [...readable].sort(() => Math.random() - 0.5);
-    sessionStorage.setItem('reader_random_ids', JSON.stringify(shuffled.map(s => s.master_id || s.id)));
-    const first = shuffled[0];
-    showSuccess(`Shuffling ${shuffled.length} reader-ready tracks`);
-    sessionStorage.setItem('reader_fresh_open', '1'); sessionStorage.removeItem('reader_current_song_id'); navigate(`/sheet-reader/${first.master_id || first.id}?shuffle=1`);
+    showSuccess(`Shuffling ${readable.length} reader-ready tracks`);
+    navigate(startReaderSession(
+      { kind: 'custom', label: `${activeSetlist.name} · shuffled`, ids: readable.map(s => s.master_id || s.id) },
+      { shuffle: true },
+    ));
   }, [activeSetlist, filteredAndSortedSongs, navigate]);
 
   const handlePlayWholeSet = useCallback(() => {
@@ -439,9 +452,10 @@ const Index = () => {
       showWarning("No readable songs in repertoire.");
       return;
     }
-    const shuffled = [...readableSongs].sort(() => Math.random() - 0.5);
-    sessionStorage.setItem('reader_random_ids', JSON.stringify(shuffled.map(s => s.id)));
-    sessionStorage.setItem('reader_fresh_open', '1'); sessionStorage.removeItem('reader_current_song_id'); navigate(`/sheet-reader/${shuffled[0].id}?shuffle=1`);
+    navigate(startReaderSession(
+      { kind: 'custom', label: 'All charts · shuffled', ids: readableSongs.map(s => s.id) },
+      { shuffle: true },
+    ));
   }, [masterRepertoire, navigate]);
 
   const handleOpenPreferredReader = useCallback(() => {
@@ -453,19 +467,19 @@ const Index = () => {
       showWarning("No songs with a preferred reader yet. Set a Preferred Reader on songs first.");
       return;
     }
-    localStorage.setItem('reader_mode', 'preferred');
-    const shuffled = [...preferredSongs].sort(() => Math.random() - 0.5);
-    sessionStorage.setItem('reader_random_ids', JSON.stringify(shuffled.map(s => s.id)));
-    sessionStorage.setItem('reader_fresh_open', '1'); sessionStorage.removeItem('reader_current_song_id'); navigate(`/sheet-reader/${shuffled[0].id}?shuffle=1`);
+    navigate(startReaderSession(
+      { kind: 'custom', label: 'Songs with charts · shuffled', ids: preferredSongs.map(s => s.id) },
+      { shuffle: true },
+    ));
     showSuccess(`Opening reader with ${preferredSongs.length} preferred-reader songs`);
   }, [masterRepertoire, navigate]);
 
   const handleOpenSetReader = (groupNum: number) => {
     const setSongs = filteredAndSortedSongs.filter(s => s.set_group === groupNum);
     if (setSongs.length > 0) {
-      sessionStorage.setItem('reader_view_mode', 'gigs');
-      sessionStorage.setItem('reader_setlist_id', activeSetlistId || '');
-      sessionStorage.setItem('reader_fresh_open', '1'); sessionStorage.removeItem('reader_current_song_id'); navigate(`/sheet-reader/${setSongs[0].id}?set=${groupNum}`);
+      navigate(activeSetlistId
+        ? startReaderSession({ kind: 'setlist', setlistId: activeSetlistId, setGroup: groupNum }, { startId: setSongs[0].id })
+        : startReaderSession({ kind: 'custom', label: `Set ${groupNum}`, ids: setSongs.map(s => s.master_id || s.id) }));
     } else {
       showWarning("No songs in this set.");
     }
@@ -1350,7 +1364,7 @@ const Index = () => {
       <FloatingCommandDock 
         onOpenSearch={() => setIsGlobalSearchOpen(true)} 
         onOpenPractice={() => {}} 
-        onOpenReader={(id) => { sessionStorage.setItem('reader_fresh_open', '1'); sessionStorage.removeItem('reader_current_song_id'); navigate(id ? `/sheet-reader/${id}` : '/sheet-reader'); }} 
+        onOpenReader={(id) => openReaderAt(id || null)} 
         onOpenRandomReader={handleOpenRandomReader}
         onOpenAdmin={() => setIsAdminPanelOpen(true)} 
         onOpenPreferences={() => setIsPreferencesOpen(true)} 
