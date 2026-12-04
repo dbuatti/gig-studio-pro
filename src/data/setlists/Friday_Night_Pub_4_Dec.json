@@ -1,0 +1,380 @@
+{
+  "id": "b1bb3ed2-4cd1-48a1-b22b-e8c555807294",
+  "user_id": "6f9fd115-fae0-4d91-8840-471220c1b774",
+  "name": "Friday Night Pub — 4 Dec",
+  "songs": [
+    {
+      "id": "6cd036e6-98a3-4b69-acb3-af116662da88",
+      "name": "Misty",
+      "artist": "Erroll Garner",
+      "duration_seconds": 240,
+      "set_group": 1
+    },
+    {
+      "id": "bbf2be97-7948-4f38-b848-7207f5eacdcd",
+      "name": "Autumn Leaves",
+      "artist": "Frank Sinatra",
+      "duration_seconds": 210,
+      "set_group": 1
+    },
+    {
+      "id": "cdb609c7-77d1-463f-ac97-5864ad142c84",
+      "name": "Corcovado",
+      "artist": "Antônio Carlos Jobim",
+      "duration_seconds": 210,
+      "set_group": 1
+    },
+    {
+      "id": "78fae0d4-194c-4e84-8de2-05390a6b40c5",
+      "name": "The Girl from Ipanema",
+      "artist": "Frank Sinatra & Antônio Carlos Jobim",
+      "duration_seconds": 240,
+      "set_group": 1
+    },
+    {
+      "id": "22908a17-36a5-43ce-9201-38a68c86f30c",
+      "name": "My Funny Valentine",
+      "artist": "Chet Baker",
+      "duration_seconds": 180,
+      "set_group": 1
+    },
+    {
+      "id": "0e36ce73-8a41-47f4-a1f2-f8a2e5e27c61",
+      "name": "Someone to Watch Over Me",
+      "artist": "George Gershwin",
+      "duration_seconds": 240,
+      "set_group": 1
+    },
+    {
+      "id": "8552491f-00f2-4292-b20c-a3d1e6bc03d4",
+      "name": "Moon River",
+      "artist": "Andy Williams",
+      "duration_seconds": 161,
+      "set_group": 1
+    },
+    {
+      "id": "3e8f0e96-e9be-40d3-85a7-e67995d00cc1",
+      "name": "What a Wonderful World",
+      "artist": "Louis Armstrong",
+      "duration_seconds": 139,
+      "set_group": 1
+    },
+    {
+      "id": "e72aac40-1329-4fc0-b8e0-e0202be6e623",
+      "name": "The Way You Look Tonight",
+      "artist": "Frank Sinatra",
+      "duration_seconds": 226,
+      "set_group": 1
+    },
+    {
+      "id": "71bcde7d-09c7-4e20-a46b-5788b394822e",
+      "name": "It Had to Be You",
+      "artist": "Standard",
+      "duration_seconds": 200,
+      "set_group": 1
+    },
+    {
+      "id": "7a6b8819-a0a1-4024-9185-e04d3c1f6824",
+      "name": "Fly Me to the Moon",
+      "artist": "Frank Sinatra",
+      "duration_seconds": 150,
+      "set_group": 1
+    },
+    {
+      "id": "c8b9420f-d8b2-43af-9223-10ce66a0048e",
+      "name": "All of Me",
+      "artist": "Frank Sinatra",
+      "duration_seconds": 180,
+      "set_group": 1
+    },
+    {
+      "id": "517427b4-6200-4890-ba3c-de8ab450af13",
+      "name": "Night and Day",
+      "artist": "Frank Sinatra",
+      "duration_seconds": 210,
+      "set_group": 1
+    },
+    {
+      "id": "9980c2d2-3eec-452d-8b55-637dc93900f4",
+      "name": "On the Street Where You Live",
+      "artist": "My Fair Lady",
+      "duration_seconds": 210,
+      "set_group": 1
+    },
+    {
+      "id": "459a1eeb-3ac7-4472-bc8d-701f537cc529",
+      "name": "L-O-V-E",
+      "artist": "Nat \"King\" Cole",
+      "duration_seconds": 208,
+      "set_group": 1
+    },
+    {
+      "id": "41812919-a4e9-4635-b2dc-3cb555d802f1",
+      "name": "Cheek to Cheek",
+      "artist": "Irving Berlin",
+      "duration_seconds": 210,
+      "set_group": 1
+    },
+    {
+      "id": "MISSING_BLUE_SKIES",
+      "name": "Blue Skies",
+      "artist": "Irving Berlin",
+      "duration_seconds": 180,
+      "set_group": 1
+    },
+    {
+      "id": "MISSING_NEARNESS_OF_YOU",
+      "name": "The Nearness of You",
+      "artist": "Hoagy Carmichael",
+      "duration_seconds": 210,
+      "set_group": 1
+    },
+    {
+      "id": "33dd3753-c5ea-437f-8f21-a28df5e07874",
+      "name": "Come Fly With Me",
+      "artist": "Michael Bublé",
+      "duration_seconds": 180,
+      "set_group": 2
+    },
+    {
+      "id": "06fdaeb9-8b59-4c7e-9724-deb181e831cd",
+      "name": "Sway (Quien Sera)",
+      "artist": "Dean Martin",
+      "duration_seconds": 165,
+      "set_group": 2
+    },
+    {
+      "id": "0243346d-ce62-4468-b05f-32bb78843236",
+      "name": "The Lady Is a Tramp",
+      "artist": "Ella Fitzgerald",
+      "duration_seconds": 180,
+      "set_group": 2
+    },
+    {
+      "id": "MISSING_IVE_GOT_YOU_UNDER_MY_SKIN",
+      "name": "I've Got You Under My Skin",
+      "artist": "Cole Porter",
+      "duration_seconds": 210,
+      "set_group": 2
+    },
+    {
+      "id": "MISSING_THEY_CANT_TAKE_THAT_AWAY_FROM_ME",
+      "name": "They Can't Take That Away from Me",
+      "artist": "George Gershwin",
+      "duration_seconds": 200,
+      "set_group": 2
+    },
+    {
+      "id": "7732f9bf-f104-4b96-b02b-46670c69fbf2",
+      "name": "Georgia on My Mind",
+      "artist": "Ray Charles",
+      "duration_seconds": 240,
+      "set_group": 2
+    },
+    {
+      "id": "68159d46-8b31-440a-a069-c550895063e8",
+      "name": "At Last",
+      "artist": "Etta James",
+      "duration_seconds": 178,
+      "set_group": 2
+    },
+    {
+      "id": "8adcea10-5245-4bee-a197-fe17ddd1ed93",
+      "name": "Just the Two of Us",
+      "artist": "Bill Withers",
+      "duration_seconds": 225,
+      "set_group": 2
+    },
+    {
+      "id": "4b580eca-3fe2-4f6b-9d27-11fc0df5582f",
+      "name": "Moondance",
+      "artist": "Van Morrison",
+      "duration_seconds": 277,
+      "set_group": 2
+    },
+    {
+      "id": "MISSING_ISNT_SHE_LOVELY",
+      "name": "Isn't She Lovely",
+      "artist": "Stevie Wonder",
+      "duration_seconds": 240,
+      "set_group": 2
+    },
+    {
+      "id": "MISSING_SUNDAY_MORNING",
+      "name": "Sunday Morning",
+      "artist": "Maroon 5",
+      "duration_seconds": 220,
+      "set_group": 2
+    },
+    {
+      "id": "94fdad84-6283-4f9f-ae14-5bed15e3d671",
+      "name": "Hallelujah",
+      "artist": "Leonard Cohen",
+      "duration_seconds": 278,
+      "set_group": 2
+    },
+    {
+      "id": "MISSING_MAKE_YOU_FEEL_MY_LOVE",
+      "name": "Make You Feel My Love",
+      "artist": "Adele",
+      "duration_seconds": 210,
+      "set_group": 2
+    },
+    {
+      "id": "MISSING_YOUR_SONG",
+      "name": "Your Song",
+      "artist": "Elton John",
+      "duration_seconds": 240,
+      "set_group": 2
+    },
+    {
+      "id": "MISSING_LET_IT_BE",
+      "name": "Let It Be",
+      "artist": "The Beatles",
+      "duration_seconds": 243,
+      "set_group": 2
+    },
+    {
+      "id": "bf52e30f-17c4-45ef-aa11-cd8c18383dfa",
+      "name": "Somewhere Over the Rainbow",
+      "artist": "Harold Arlen",
+      "duration_seconds": 210,
+      "set_group": 2
+    },
+    {
+      "id": "MISSING_WHAT_A_DIFFRENCE_A_DAY_MADE",
+      "name": "What a Diff'rence a Day Made",
+      "artist": "Dinah Washington",
+      "duration_seconds": 180,
+      "set_group": 2
+    },
+    {
+      "id": "de847ffb-d934-4290-8cca-793692cbce2e",
+      "name": "Beyond the Sea",
+      "artist": "Bobby Darin",
+      "duration_seconds": 180,
+      "set_group": 3
+    },
+    {
+      "id": "8e839874-07d0-45ad-bf8e-9f421b45f22e",
+      "name": "Mack the Knife",
+      "artist": "Bobby Darin",
+      "duration_seconds": 195,
+      "set_group": 3
+    },
+    {
+      "id": "6ee29ebb-ec4a-4eda-a82a-3c51d48ba311",
+      "name": "New York, New York",
+      "artist": "Frank Sinatra",
+      "duration_seconds": 210,
+      "set_group": 3
+    },
+    {
+      "id": "64572929-60a4-45f0-8912-af4ee4c8ef0b",
+      "name": "Feeling Good",
+      "artist": "Michael Bublé",
+      "duration_seconds": 210,
+      "set_group": 3
+    },
+    {
+      "id": "7f23b3a9-bd55-4377-b2cc-cbca1e340eef",
+      "name": "Maybe This Time",
+      "artist": "Cabaret",
+      "duration_seconds": 210,
+      "set_group": 3
+    },
+    {
+      "id": "6ffc7616-dcb8-4189-ab9a-fdcbe34ef98f",
+      "name": "Being Alive",
+      "artist": "Company",
+      "duration_seconds": 240,
+      "set_group": 3
+    },
+    {
+      "id": "56331a00-213d-4a16-a457-6f0cf22a6527",
+      "name": "Flowers",
+      "artist": "Miley Cyrus",
+      "duration_seconds": 202,
+      "set_group": 3
+    },
+    {
+      "id": "MISSING_VALERIE",
+      "name": "Valerie",
+      "artist": "Amy Winehouse",
+      "duration_seconds": 230,
+      "set_group": 3
+    },
+    {
+      "id": "MISSING_I_WANNA_DANCE_WITH_SOMEBODY",
+      "name": "I Wanna Dance with Somebody",
+      "artist": "Whitney Houston",
+      "duration_seconds": 230,
+      "set_group": 3
+    },
+    {
+      "id": "MISSING_PIANO_MAN",
+      "name": "Piano Man",
+      "artist": "Billy Joel",
+      "duration_seconds": 300,
+      "set_group": 3
+    },
+    {
+      "id": "MISSING_TINY_DANCER",
+      "name": "Tiny Dancer",
+      "artist": "Elton John",
+      "duration_seconds": 280,
+      "set_group": 3
+    },
+    {
+      "id": "MISSING_DONT_LET_THE_SUN_GO_DOWN_ON_ME",
+      "name": "Don't Let the Sun Go Down on Me",
+      "artist": "Elton John",
+      "duration_seconds": 270,
+      "set_group": 3
+    },
+    {
+      "id": "MISSING_IM_STILL_STANDING",
+      "name": "I'm Still Standing",
+      "artist": "Elton John",
+      "duration_seconds": 183,
+      "set_group": 3
+    },
+    {
+      "id": "MISSING_ROCKET_MAN",
+      "name": "Rocket Man",
+      "artist": "Elton John",
+      "duration_seconds": 250,
+      "set_group": 3
+    },
+    {
+      "id": "MISSING_BENNIE_AND_THE_JETS",
+      "name": "Bennie and the Jets",
+      "artist": "Elton John",
+      "duration_seconds": 240,
+      "set_group": 3
+    },
+    {
+      "id": "MISSING_SWEET_CAROLINE",
+      "name": "Sweet Caroline",
+      "artist": "Neil Diamond",
+      "duration_seconds": 210,
+      "set_group": 3
+    },
+    {
+      "id": "MISSING_DONT_STOP_ME_NOW",
+      "name": "Don't Stop Me Now",
+      "artist": "Queen",
+      "duration_seconds": 210,
+      "set_group": 3
+    }
+  ],
+  "created_at": "2026-12-04 08:00:00+00",
+  "updated_at": "2026-12-04 08:00:00+00",
+  "time_goal": 10800,
+  "set_names": {
+    "1": "Set 1 — Relaxed Jazz & Confidence (Hour 1)",
+    "2": "Set 2 — Foreground Jazz & Crooner Pop (Hour 2)",
+    "3": "Set 3 — Piano Bar Ramp-Up (Hour 3)"
+  },
+  "stimulus_text": "Friday night pub gig, Fri 4 Dec 2026. 3 hours, 3 sets. Vibe: relaxed background jazz into foreground jazz into piano bar pop (Elton John, Billy Joel, crowd singalongs). First 2 hours relatively chilled with gradual ramp; last hour ramps energy. Establish confidence through jazz singing early. Not Christmas."
+}
