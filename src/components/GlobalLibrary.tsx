@@ -15,10 +15,32 @@ interface GlobalLibraryProps {
   onImport: (song: Partial<SetlistSong>) => void;
 }
 
+/** A public repertoire row joined with its owner's profile. */
+interface CommunitySong {
+  id: string;
+  title: string;
+  artist: string;
+  original_key: string | null;
+  target_key: string | null;
+  bpm: string | null;
+  lyrics: string | null;
+  readiness_score: number | null;
+  extraction_status: SetlistSong['extraction_status'] | null;
+  audio_url: string | null;
+  preview_url: string | null;
+  youtube_url: string | null;
+  ug_url: string | null;
+  pdf_url: string | null;
+  user_tags: string[] | null;
+  duration_seconds: number | null;
+  last_sync_log: string | null;
+  profiles: { first_name: string | null } | null;
+}
+
 const GlobalLibrary: React.FC<GlobalLibraryProps> = ({ onImport }) => {
   const { keyPreference } = useSettings();
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Record<string, unknown>[]>([]);
+  const [results, setResults] = useState<CommunitySong[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
   const searchGlobal = async (searchTerm: string) => {
@@ -41,7 +63,7 @@ const GlobalLibrary: React.FC<GlobalLibraryProps> = ({ onImport }) => {
         .limit(30);
 
       if (error) throw new Error(error.message || "Unknown error");
-      setResults(data || []);
+      setResults((data || []) as unknown as CommunitySong[]);
     } catch (err) {
       // Error handled by toast in parent component
     } finally {
@@ -128,21 +150,21 @@ const GlobalLibrary: React.FC<GlobalLibraryProps> = ({ onImport }) => {
                         onClick={() => onImport({
                           name: song.title,
                           artist: song.artist,
-                          originalKey: song.original_key,
-                          targetKey: song.target_key,
-                          bpm: song.bpm,
-                          lyrics: song.lyrics,
+                          originalKey: song.original_key ?? undefined,
+                          targetKey: song.target_key ?? undefined,
+                          bpm: song.bpm ?? undefined,
+                          lyrics: song.lyrics ?? undefined,
                           // Prioritize audio_url if extraction is completed, otherwise fallback to preview_url
-                          previewUrl: song.extraction_status === 'completed' && song.audio_url ? song.audio_url : song.preview_url,
-                          youtubeUrl: song.youtube_url,
-                          ugUrl: song.ug_url,
-                          pdfUrl: song.pdf_url,
-                          user_tags: song.user_tags,
-                          duration_seconds: song.duration_seconds,
+                          previewUrl: (song.extraction_status === 'completed' && song.audio_url ? song.audio_url : song.preview_url) ?? '',
+                          youtubeUrl: song.youtube_url ?? undefined,
+                          ugUrl: song.ug_url ?? undefined,
+                          pdfUrl: song.pdf_url ?? undefined,
+                          user_tags: song.user_tags ?? [],
+                          duration_seconds: song.duration_seconds ?? undefined,
                           isMetadataConfirmed: true,
-                          extraction_status: song.extraction_status,
-                          last_sync_log: song.last_sync_log,
-                          audio_url: song.audio_url, // Map audio_url
+                          extraction_status: song.extraction_status ?? undefined,
+                          last_sync_log: song.last_sync_log ?? undefined,
+                          audio_url: song.audio_url ?? undefined,
                         })}
                         className="h-8 px-3 text-[9px] font-black uppercase bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-white rounded-xl gap-1.5 transition-all"
                       >

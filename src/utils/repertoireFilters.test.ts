@@ -5,6 +5,7 @@ import { filterSongs } from './repertoireFilters';
 
 const filters: FilterState = {
   hasAudio: 'all',
+  hasReader: 'all',
   hasVideo: 'all',
   hasChart: 'all',
   hasPdf: 'all',

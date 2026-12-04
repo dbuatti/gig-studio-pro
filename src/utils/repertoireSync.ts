@@ -1,5 +1,6 @@
 "use client";
 import { supabase } from "@/integrations/supabase/client";
+import type { TablesInsert } from "@/integrations/supabase/database.types";
 import { SetlistSong, EnergyZone } from "@/components/SetlistManager";
 import { DEFAULT_UG_CHORDS_CONFIG } from '@/utils/constants';
 
@@ -231,7 +232,7 @@ export const syncToMasterRepertoire = async (userId: string, songsToSync: Partia
     if (isRealRecord) {
       const { data, error: updateError } = await supabase
         .from('repertoire')
-        .update(dbUpdates)
+        .update(dbUpdates as TablesInsert<'repertoire'>)
         .eq('id', targetId)
         .select()
         .single();
@@ -241,7 +242,7 @@ export const syncToMasterRepertoire = async (userId: string, songsToSync: Partia
       if (!result && !error) {
         const { data: upsertData, error: upsertError } = await supabase
           .from('repertoire')
-          .upsert(dbUpdates, { onConflict: 'user_id,title,artist' })
+          .upsert(dbUpdates as TablesInsert<'repertoire'>, { onConflict: 'user_id,title,artist' })
           .select()
           .single();
         result = upsertData;
@@ -250,7 +251,7 @@ export const syncToMasterRepertoire = async (userId: string, songsToSync: Partia
     } else {
       const { data, error: upsertError } = await supabase
         .from('repertoire')
-        .upsert(dbUpdates, { onConflict: 'user_id,title,artist' })
+        .upsert(dbUpdates as TablesInsert<'repertoire'>, { onConflict: 'user_id,title,artist' })
         .select()
         .single();
       result = data;

@@ -133,7 +133,7 @@ const DebugPage: React.FC = () => {
         .eq('user_id', user.id);
       
       if (error) throw new Error(error.message || "Unknown error");
-      setLinks(data || []);
+      setLinks((data || []) as SheetLink[]);
     } catch (err: unknown) {
       showError("Failed to load links.");
     }

@@ -1,4 +1,5 @@
 "use client";
+import { SongSuggestion } from '@/types/external';
 
 import React, { useEffect, useState } from 'react';
 import { Sparkles, Plus, X, RotateCcw, Loader2, Clock, AlertCircle, Lightbulb, Target, Search, Check } from 'lucide-react';
@@ -63,7 +64,7 @@ const RepertoireSuggestions: React.FC<RepertoireSuggestionsProps> = ({ repertoir
     fetchSuggestions(seedSong ?? undefined);
   };
 
-  const mapToSong = (s: Record<string, unknown>): SetlistSong => ({
+  const mapToSong = (s: SongSuggestion): SetlistSong => ({
     id: crypto.randomUUID(),
     name: s.name as string || s.title as string,
     artist: s.artist as string || s.artistName as string || "Unknown Artist",
@@ -96,7 +97,7 @@ const RepertoireSuggestions: React.FC<RepertoireSuggestionsProps> = ({ repertoir
     extraction_status: 'idle',
   });
 
-  const handleAdd = async (s: Record<string, unknown>) => {
+  const handleAdd = async (s: SongSuggestion) => {
     const added = await onAddSong(mapToSong(s));
     dismissSuggestion(s);
     showSuccess(`Added "${s.name || s.title}" to library`);

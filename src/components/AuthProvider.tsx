@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Session, User } from '@supabase/supabase-js';
+import { setMonitoringUser } from '@/lib/monitoring';
 
 interface AuthContextType {
   session: Session | null;
@@ -55,6 +56,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const newUserId = newSession?.user?.id ?? null;
       if (newUserId !== lastUserId.current) {
         lastUserId.current = newUserId;
+        setMonitoringUser(newUserId);
         setSession(newSession);
         setUser(newSession?.user ?? null);
       }

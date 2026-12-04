@@ -17,9 +17,15 @@ interface GigSessionManagerProps {
   setlistId: string;
 }
 
+interface GigSessionRow {
+  id: string;
+  access_code: string;
+  is_active: boolean;
+}
+
 const GigSessionManager: React.FC<GigSessionManagerProps> = ({ setlistId }) => {
   const { user } = useAuth();
-  const [sessions, setSessions] = useState<Record<string, unknown>[]>([]);
+  const [sessions, setSessions] = useState<GigSessionRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
   const [newCode, setNewCode] = useState("");
@@ -40,7 +46,7 @@ const GigSessionManager: React.FC<GigSessionManagerProps> = ({ setlistId }) => {
         .order('created_at', { ascending: false });
       
       if (error) throw new Error(error.message || "Unknown error");
-      setSessions(data || []);
+      setSessions((data || []) as GigSessionRow[]);
     } catch (err) {
       // Error handled by toast in parent component
     } finally {

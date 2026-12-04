@@ -19,7 +19,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 
 interface SystemToolsDropdownProps {
-  onOpenAdmin: () => void;
+  onOpenAdmin?: () => void;
   onOpenMDAudit: () => void;
   onOpenStorageAudit: () => void;
   onToggleShuffleAll: () => void;
@@ -88,9 +88,11 @@ const SystemToolsDropdown: React.FC<SystemToolsDropdownProps> = ({
         <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest text-slate-500 px-3 py-2">
           Configuration
         </DropdownMenuLabel>
-        <DropdownMenuItem onClick={onOpenAdmin} className="h-11 rounded-xl text-xs font-bold uppercase gap-3 text-indigo-400">
-          <ShieldAlert className="w-4 h-4" /> System Administration
-        </DropdownMenuItem>
+        {onOpenAdmin && (
+          <DropdownMenuItem onClick={onOpenAdmin} className="h-11 rounded-xl text-xs font-bold uppercase gap-3 text-indigo-400">
+            <ShieldAlert className="w-4 h-4" /> System Administration
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onClick={onOpenStorageAudit} className="h-11 rounded-xl text-xs font-bold uppercase gap-3 text-amber-400 focus:text-amber-300 focus:bg-amber-500/10">
           <Database className="w-4 h-4" /> Storage Audit
         </DropdownMenuItem>

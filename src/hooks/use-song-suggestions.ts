@@ -1,4 +1,5 @@
 "use client";
+import { SongSuggestion, suggestionTitle, suggestionArtist } from '@/types/external';
 
 import { useState, useCallback, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
@@ -12,7 +13,7 @@ interface UseSongSuggestionsProps {
 }
 
 export function useSongSuggestions({ repertoire, limit = 10, activeSetlistSongs = [] }: UseSongSuggestionsProps) {
-  const [suggestions, setSuggestions] = useState<Record<string, unknown>[]>([]);
+  const [suggestions, setSuggestions] = useState<SongSuggestion[]>([]);
   const [ignoredKeys, setIgnored] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,10 +78,8 @@ export function useSongSuggestions({ repertoire, limit = 10, activeSetlistSongs 
 
       const rawBatch = Array.isArray(data) ? data : (data?.suggestions || []);
       
-      const filtered = rawBatch.filter((s: Record<string, unknown>) => {
-        const songName = s.name || s.title || "";
-        const songArtist = s.artist || s.artistName || "";
-        const key = getNormalizedKey(songName, songArtist);
+      const filtered = (rawBatch as SongSuggestion[]).filter((s) => {
+        const key = getNormalizedKey(suggestionTitle(s), suggestionArtist(s));
         return !existingKeys.has(key) && !ignoredKeys.has(key) && key !== "-";
       }).slice(0, limit);
 
@@ -92,10 +91,10 @@ export function useSongSuggestions({ repertoire, limit = 10, activeSetlistSongs 
     }
   }, [repertoire, ignoredKeys, existingKeys, limit]);
 
-  const dismissSuggestion = useCallback((song: Record<string, unknown>) => {
-    const key = getNormalizedKey(song.name || song.title, song.artist || song.artistName || "");
+  const dismissSuggestion = useCallback((song: SongSuggestion) => {
+    const key = getNormalizedKey(suggestionTitle(song), suggestionArtist(song));
     setIgnored(prev => new Set(prev).add(key));
-    setSuggestions(prev => prev.filter(s => getNormalizedKey(s.name || s.title, s.artist || s.artistName || "") !== key));
+    setSuggestions(prev => prev.filter(s => getNormalizedKey(suggestionTitle(s), suggestionArtist(s)) !== key));
   }, []);
 
   return {

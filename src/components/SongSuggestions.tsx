@@ -1,4 +1,5 @@
 "use client";
+import { SongSuggestion, suggestionTitle, suggestionArtist } from '@/types/external';
 
 import React, { useEffect, useMemo } from 'react';
 import { Sparkles, Loader2, Music, Search, Target, ListPlus, XCircle, RotateCcw, Lightbulb, Clock, AlertCircle } from 'lucide-react'; 
@@ -41,12 +42,12 @@ const SongSuggestions: React.FC<SongSuggestionsProps> = ({ repertoire, onSelectS
     }
   }, [repertoire.length, fetchSuggestions, suggestions.length, isLoading, error, seedSong]);
 
-  const handleAdd = (song: Record<string, unknown>) => {
+  const handleAdd = (song: SongSuggestion) => {
     if (onAddExistingSong) {
       onAddExistingSong({
         id: crypto.randomUUID(),
-        name: song.name || song.title,
-        artist: song.artist || song.artistName || "Unknown Artist",
+        name: suggestionTitle(song),
+        artist: suggestionArtist(song) || "Unknown Artist",
         previewUrl: "",
         pitch: 0,
         originalKey: "C",

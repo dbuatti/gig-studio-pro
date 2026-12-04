@@ -1,4 +1,5 @@
 "use client";
+import type { ItunesTrack } from '@/types/external';
 
 import React, { useState, useEffect } from 'react';
 import { Input } from "@/components/ui/input";
@@ -18,7 +19,7 @@ interface SongSearchProps {
 
 export const SongSearch: React.FC<SongSearchProps> = ({ onSelectSong, onAddToSetlist, externalQuery }) => {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Record<string, unknown>[]>([]);
+  const [results, setResults] = useState<ItunesTrack[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [expandingId, setExpandingId] = useState<number | null>(null);
   
@@ -57,7 +58,7 @@ export const SongSearch: React.FC<SongSearchProps> = ({ onSelectSong, onAddToSet
     performSearch(query);
   };
 
-  const toggleExpand = (song: Record<string, unknown>) => {
+  const toggleExpand = (song: ItunesTrack) => {
     if (expandingId === song.trackId) {
       setExpandingId(null);
     } else {
@@ -68,9 +69,9 @@ export const SongSearch: React.FC<SongSearchProps> = ({ onSelectSong, onAddToSet
     }
   };
 
-  const handleAddClick = (song: Record<string, unknown>) => {
+  const handleAddClick = (song: ItunesTrack) => {
     onAddToSetlist(
-      song.previewUrl, 
+      song.previewUrl ?? '', 
       song.trackName, 
       song.artistName, 
       manualYtUrl, 
@@ -80,8 +81,8 @@ export const SongSearch: React.FC<SongSearchProps> = ({ onSelectSong, onAddToSet
     );
   };
 
-  const handlePreviewClick = (song: Record<string, unknown>) => {
-    onSelectSong(song.previewUrl, song.trackName, song.artistName);
+  const handlePreviewClick = (song: ItunesTrack) => {
+    onSelectSong(song.previewUrl ?? '', song.trackName, song.artistName);
   };
 
   return (

@@ -10,7 +10,7 @@ import { useNavigate } from 'react-router-dom';
 
 interface DashboardHeaderProps {
   onOpenStorageAudit: () => void;
-  onOpenAdmin: () => void;
+  onOpenAdmin?: () => void;
   onOpenMDAudit: () => void;
   onToggleShuffleAll: () => void;
   isShuffleAllMode: boolean;

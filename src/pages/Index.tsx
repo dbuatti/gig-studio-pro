@@ -48,6 +48,7 @@ import { sortSongsByStrategy, type SortMode, type FlowStrategy } from '@/utils/S
 import { calculateSemitones } from '@/utils/keyUtils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { startReaderSession } from '@/utils/readerSession';
+import { useIsAdmin } from '@/hooks/use-is-admin';
 
 const Index = () => {
   const navigate = useNavigate();
@@ -415,6 +416,9 @@ const Index = () => {
 
   // Modal states
   const [isAdminPanelOpen, setIsAdminPanelOpen] = useState(false);
+  const { isAdmin } = useIsAdmin();
+  // Admin tools act on shared storage and workers: administrators only.
+  const openAdminPanel = isAdmin ? () => setIsAdminPanelOpen(true) : undefined;
   const [isPreferencesOpen, setIsPreferencesOpen] = useState(false);
   const [isUserGuideOpen, setIsUserGuideOpen] = useState(false);
   const [isSongStudioModalOpen, setIsSongStudioModalOpen] = useState(false);
@@ -1149,7 +1153,7 @@ const Index = () => {
 
           <DashboardHeader
             onOpenStorageAudit={() => setIsStorageAuditOpen(true)}
-            onOpenAdmin={() => setIsAdminPanelOpen(true)}
+            onOpenAdmin={openAdminPanel}
             onOpenMDAudit={() => setIsMDAuditOpen(true)}
             onToggleShuffleAll={handleToggleShuffleAll}
             isShuffleAllMode={isShuffleAllMode}
@@ -1345,7 +1349,7 @@ const Index = () => {
               onUpdateSetlistSongs={handleUpdateSetlistSongs} 
               onDeleteSong={handleDeleteSong} 
               onAddSong={async (s) => { if (!userId) return undefined; const synced = await syncToMasterRepertoire(userId, [s]); await fetchSetlistsAndRepertoire(); return synced[0]; }} 
-              onOpenAdmin={() => setIsAdminPanelOpen(true)} 
+              onOpenAdmin={openAdminPanel} 
               activeSetlistId={activeSetlistId} 
               userId={userId} 
               onBulkVibeCheck={handleBulkVibeCheck} 
@@ -1366,7 +1370,7 @@ const Index = () => {
         onOpenPractice={() => {}} 
         onOpenReader={(id) => openReaderAt(id || null)} 
         onOpenRandomReader={handleOpenRandomReader}
-        onOpenAdmin={() => setIsAdminPanelOpen(true)} 
+        onOpenAdmin={openAdminPanel} 
         onOpenPreferences={() => setIsPreferencesOpen(true)} 
         onToggleHeatmap={() => setShowHeatmap(!showHeatmap)} 
         onOpenUserGuide={() => setIsUserGuideOpen(true)} 

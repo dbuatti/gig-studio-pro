@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Music2, ArrowRight, Waves } from 'lucide-react';
-import { MadeWithDyad } from '@/components/SupportBanner';
+import { ProductFooter } from "@/components/SupportBanner";
 
 const GigEntry = () => {
   const [code, setCode] = useState("");
@@ -66,7 +66,7 @@ const GigEntry = () => {
         </p>
       </div>
       <div className="fixed bottom-0 w-full pb-[env(safe-area-inset-bottom)]">
-        <MadeWithDyad />
+        <ProductFooter />
       </div>
     </div>
   );

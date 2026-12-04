@@ -21,7 +21,7 @@ interface FloatingCommandDockProps {
   onOpenPractice: () => void;
   onOpenReader: (initialSongId?: string) => void;
   onOpenRandomReader: () => void;
-  onOpenAdmin: () => void;
+  onOpenAdmin?: () => void;
   onOpenPreferences: () => void;
   onOpenUserGuide: () => void;
   onToggleHeatmap: () => void;
@@ -221,8 +221,11 @@ const FloatingCommandDock: React.FC<FloatingCommandDockProps> = React.memo(({
   ];
 
   const secondaryButtons = [
-    { id: 'automation', icon: <Zap className="w-4 h-4 md:w-5 md:h-5" />, onClick: onOpenAdmin, tooltip: "Automation Hub", className: "bg-purple-600/20 text-purple-400 border-purple-500/30" },
-    { id: 'admin', icon: <ShieldCheck className="w-4 h-4 md:w-5 md:h-5" />, onClick: onOpenAdmin, tooltip: "Audit Matrix", className: "bg-red-900/40 text-red-400 border-red-500/30" },
+    // Admin tools only for administrators (onOpenAdmin is undefined otherwise).
+    ...(onOpenAdmin ? [
+      { id: 'automation', icon: <Zap className="w-4 h-4 md:w-5 md:h-5" />, onClick: onOpenAdmin, tooltip: "Automation Hub", className: "bg-purple-600/20 text-purple-400 border-purple-500/30" },
+      { id: 'admin', icon: <ShieldCheck className="w-4 h-4 md:w-5 md:h-5" />, onClick: onOpenAdmin, tooltip: "Audit Matrix", className: "bg-red-900/40 text-red-400 border-red-500/30" },
+    ] : []),
     { id: 'heatmap', icon: <Sparkles className="w-4 h-4 md:w-5 md:h-5" />, onClick: onToggleHeatmap, tooltip: "Toggle Heatmap [H]", className: cn(showHeatmap ? "bg-amber-500 text-black border-amber-400" : "bg-slate-800 text-amber-400 border-white/10") },
     ...(isSafePitchEnabled ? [{ id: 'safe-pitch', icon: <ShieldAlert className="w-4 h-4 md:w-5 md:h-5" />, onClick: () => setIsSafePitchActive(!isSafePitchActive), tooltip: "Safe Pitch Mode", className: cn(isSafePitchActive ? "bg-emerald-600 text-white border-emerald-400" : "bg-slate-800 text-emerald-400 border-white/10") }] : []),
     { id: 'preferences', icon: <Settings className="w-4 h-4 md:w-5 md:h-5" />, onClick: onOpenPreferences, tooltip: "Preferences", className: "bg-slate-800 text-slate-300 border-white/10" },

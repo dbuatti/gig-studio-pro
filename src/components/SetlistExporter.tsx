@@ -115,12 +115,14 @@ const SetlistExporter: React.FC<SetlistExporterProps> = ({
           <DropdownMenuContent align="end" className="w-56 bg-popover border-border text-foreground rounded-xl">
             <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Maintenance</DropdownMenuLabel>
             <DropdownMenuSeparator className="bg-border" />
-            <DropdownMenuItem 
-              onClick={() => onOpenAdmin?.()}
-              className="text-destructive focus:text-destructive focus:bg-destructive/10 cursor-pointer"
-            >
-              <RefreshCcw className="w-4 h-4 mr-2" /> Force Refresh All Audio
-            </DropdownMenuItem>
+            {onOpenAdmin && (
+              <DropdownMenuItem 
+                onClick={() => onOpenAdmin()}
+                className="text-destructive focus:text-destructive focus:bg-destructive/10 cursor-pointer"
+              >
+                <RefreshCcw className="w-4 h-4 mr-2" /> Force Refresh All Audio
+              </DropdownMenuItem>
+            )}
             {onClearAutoLinks && (
               <DropdownMenuItem 
                 disabled={autoPopulatedCount === 0 || isClearing}

@@ -4,6 +4,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts"
 // @ts-ignore: Deno runtime import
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0'
+import { isAdminUser, adminOnlyResponse } from '../_shared/admin.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -28,6 +29,10 @@ serve(async (req) => {
     const { data: { user }, error: authError } = await supabaseClient.auth.getUser()
     if (authError || !user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
+    // Acts on every user's data: admins only.
+    if (!isAdminUser(user.id)) {
+      return adminOnlyResponse(corsHeaders)
     }
 
     const { bucketName, isPublic, allowedMimeTypes, fileSizeLimit } = await req.json();

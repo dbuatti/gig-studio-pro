@@ -7,7 +7,7 @@ import { ListMusic, User, Waves, Share2, Loader2, WifiOff, Calendar, RotateCcw }
 import { PublicPageSkeleton } from '@/components/skeletons/DashboardSkeleton';
 import { Button } from '@/components/ui/button';
 import type { SetlistSong } from '@/components/SetlistManager';
-import { MadeWithDyad } from '@/components/SupportBanner';
+import { ProductFooter } from "@/components/SupportBanner";
 import { PUBLIC_THEMES } from '@/utils/themes';
 import {
   hasExpired,
@@ -365,7 +365,7 @@ const PublicGigView = () => {
             <Waves className="w-5 h-5" style={{ color: colors.primary }} />
             <span className="font-black uppercase tracking-tighter">Gig Studio Pro</span>
           </div>
-          <MadeWithDyad />
+          <ProductFooter />
         </div>
       </footer>
     </div>

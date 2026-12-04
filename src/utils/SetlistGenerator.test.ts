@@ -10,6 +10,8 @@ const song = (id: string, energy_level: EnergyZone): SetlistSong => ({
   id,
   master_id: id,
   name: id,
+  previewUrl: '',
+  pitch: 0,
   energy_level,
 });
 

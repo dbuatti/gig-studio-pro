@@ -111,7 +111,7 @@ export function useSettings() {
             if (data.ug_chords_chord_bold != null) loadedSettings.ugChordsChordBold = data.ug_chords_chord_bold;
             if (data.ug_chords_chord_color) loadedSettings.ugChordsChordColor = data.ug_chords_chord_color;
             if (data.ug_chords_line_spacing != null) loadedSettings.ugChordsLineSpacing = data.ug_chords_line_spacing;
-            if (data.ug_chords_text_align) loadedSettings.ugChordsTextAlign = data.ug_chords_text_align;
+            if (data.ug_chords_text_align) loadedSettings.ugChordsTextAlign = data.ug_chords_text_align as 'left' | 'center' | 'right';
             if (data.prevent_stage_key_overwrite != null) loadedSettings.preventStageKeyOverwrite = data.prevent_stage_key_overwrite;
             if (data.link_size) loadedSettings.linkSize = data.link_size as 'small' | 'medium' | 'large' | 'extra-large';
             if (data.disable_portrait_pdf_scroll != null) loadedSettings.disablePortraitPdfScroll = data.disable_portrait_pdf_scroll;

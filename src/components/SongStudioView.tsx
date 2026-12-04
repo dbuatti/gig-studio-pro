@@ -22,7 +22,8 @@ import ReadinessWizardModal from './ReadinessWizardModal';
 import SetlistMultiSelector from './SetlistMultiSelector';
 import { useHarmonicSync } from '@/hooks/use-harmonic-sync';
 import { extractKeyFromChords } from '@/utils/chordUtils';
-import ProSyncSearch from './ProSyncSearch'; 
+import ProSyncSearch from './ProSyncSearch';
+import type { ItunesTrack } from '@/types/external'; 
 import { formatKey } from '@/utils/keyUtils';
 import SongStudioConsolidatedHeader from '@/components/SongStudioConsolidatedHeader';
 import StudioTabNav from '@/components/StudioTabNav';
@@ -224,27 +225,24 @@ const SongStudioView: React.FC<SongStudioViewProps> = ({
         isKeyConfirmed: data.is_key_confirmed,
         notes: data.notes,
         lyrics: data.lyrics,
-        resources: data.resources || [],
-        user_tags: data.user_tags || [],
+        resources: (data.resources as string[] | null) || [],
+        user_tags: (data.user_tags as string[] | null) || [],
         is_pitch_linked: data.is_pitch_linked ?? true,
         duration_seconds: data.duration_seconds,
-        key_preference: data.key_preference,
+        key_preference: data.key_preference as SetlistSong['key_preference'],
         is_active: data.is_active,
-        fineTune: data.fineTune,
-        tempo: data.tempo,
-        volume: data.volume,
         isApproved: data.is_approved,
         is_ready_to_sing: data.is_ready_to_sing,
-        preferred_reader: data.preferred_reader,
+        preferred_reader: data.preferred_reader as SetlistSong['preferred_reader'],
         ug_chords_text: data.ug_chords_text,
-        ug_chords_config: data.ug_chords_config || DEFAULT_UG_CHORDS_CONFIG,
+        ug_chords_config: (data.ug_chords_config as unknown as SetlistSong['ug_chords_config']) || DEFAULT_UG_CHORDS_CONFIG,
         is_ug_chords_present: data.is_ug_chords_present,
         highest_note_original: data.highest_note_original,
         audio_url: data.audio_url,
-        extraction_status: data.extraction_status,
+        extraction_status: data.extraction_status as SetlistSong['extraction_status'],
         energy_level: data.energy_level as EnergyZone,
         comfort_level: data.comfort_level ?? 0,
-        readiness_checklist: data.readiness_checklist || [],
+        readiness_checklist: (data.readiness_checklist as string[] | null) || [],
       };
       
       setSong(targetSong);
@@ -308,7 +306,7 @@ const SongStudioView: React.FC<SongStudioViewProps> = ({
     }
   }, [pitch, audio, song]);
 
-  const handleProSyncSelect = async (itunesSong: Record<string, unknown>) => {
+  const handleProSyncSelect = async (itunesSong: ItunesTrack) => {
     if (!user) return;
 
     const updates: Partial<SetlistSong> = {
@@ -317,7 +315,7 @@ const SongStudioView: React.FC<SongStudioViewProps> = ({
       genre: itunesSong.primaryGenreName,
       appleMusicUrl: itunesSong.trackViewUrl,
       previewUrl: itunesSong.previewUrl,
-      duration_seconds: Math.floor(itunesSong.trackTimeMillis / 1000),
+      duration_seconds: Math.floor((itunesSong.trackTimeMillis ?? 0) / 1000),
       isMetadataConfirmed: true,
       metadata_source: 'itunes_sync'
     };
@@ -400,7 +398,7 @@ const SongStudioView: React.FC<SongStudioViewProps> = ({
       <StudioTabNav 
         tabs={TABS}
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={(tab: string) => setActiveTab(tab as StudioTab)}
       />
       
       <div className="flex-1 overflow-y-auto p-6 md:p-8 custom-scrollbar">
@@ -419,7 +417,7 @@ const SongStudioView: React.FC<SongStudioViewProps> = ({
           setActiveChartType={setActiveChartType}
           handleUgPrint={() => {}}
           handleDownloadAll={async () => {}}
-          onSwitchTab={setActiveTab}
+          onSwitchTab={(tab: string) => setActiveTab(tab as StudioTab)}
           pitch={pitch}
           setPitch={setPitch}
           targetKey={targetKey}
@@ -456,7 +454,7 @@ const SongStudioView: React.FC<SongStudioViewProps> = ({
         onClose={() => setIsWizardOpen(false)}
         formData={formData}
         handleAutoSave={activeAutoSave}
-        onSwitchTab={setActiveTab}
+        onSwitchTab={(tab: string) => setActiveTab(tab as StudioTab)}
         allSetlists={allSetlists}
         gigId={gigId}
       />

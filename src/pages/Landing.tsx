@@ -8,7 +8,7 @@ import {
   ShieldCheck, Activity, Layers, Zap
 } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
-import { MadeWithDyad } from '@/components/SupportBanner';
+import { ProductFooter } from "@/components/SupportBanner";
 import { useTheme } from '@/hooks/use-theme';
 
 const Landing = () => {
@@ -153,7 +153,7 @@ const Landing = () => {
             <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">© {new Date().getFullYear()} Gig Studio Pro</p>
           </div>
         </div>
-        <MadeWithDyad />
+        <ProductFooter />
       </footer>
     </div>
   );

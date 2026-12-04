@@ -2,6 +2,18 @@
 
 All notable changes to Gig Studio Pro are documented here.
 
+## Launch prep (market readiness)
+
+- Admin and maintenance tools (the admin panel, /debug, /emergency-cleanup and bulk audio refresh) are hidden from everyone except the owner.
+- Storage-wide edge functions now refuse non-admins (`ADMIN_USER_IDS` secret). A migration locks the storage purge RPC to the service role.
+- The personal branding footer is replaced with a configurable product footer. The support link, business name and contact are set via env vars.
+- The lyrics pages only serve on the lyrics subdomain.
+- Draft privacy policy and terms at /privacy and /terms, marked as drafts until published.
+- Optional Sentry error monitoring, loaded only when `VITE_SENTRY_DSN` is set.
+- Fixed all 83 TypeScript errors. CI now runs the typecheck.
+- Pro Sync search calls iTunes directly instead of through a third-party proxy.
+- See `docs/LAUNCH_CHECKLIST.md` for the steps that need you.
+
 ## [Unreleased] — 2026-12-04 · Reader-first uplift (iPad Pro)
 
 The reader is now the front end for gigs; the dashboard is the studio for prep.

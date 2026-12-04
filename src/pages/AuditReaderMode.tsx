@@ -441,7 +441,7 @@ const AuditReaderMode: React.FC = () => {
       chordBold: ugChordsChordBold,
       chordColor: ugChordsChordColor,
       lineSpacing: ugChordsLineSpacing,
-      textAlign: ugChordsTextAlign as React.CSSProperties['textAlign'],
+      textAlign: ugChordsTextAlign as 'left' | 'center' | 'right',
     };
 
     if (currentSong.ug_chords_config) {

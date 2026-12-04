@@ -368,7 +368,7 @@ const GigPlannerModal: React.FC<GigPlannerModalProps> = ({
                                     <Button 
                                       size="sm" 
                                       disabled={isAdded}
-                                      onClick={() => handleAddExternal(item, item.extIndex)}
+                                      onClick={() => handleAddExternal(item, item.extIndex as number)}
                                       className={cn(
                                         "h-8 md:h-9 px-3 md:px-4 rounded-xl font-black uppercase tracking-widest text-[9px] gap-2 transition-all",
                                         isAdded ? "bg-emerald-600/20 text-emerald-400 border border-emerald-500/20" : "bg-purple-600 hover:bg-purple-50 text-white"
