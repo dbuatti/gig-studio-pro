@@ -4,6 +4,12 @@ All notable changes to Gig Studio Pro are documented here.
 
 ## General uplift — health, UI/UX/IA
 
+### Round 3 — bundle diet + reader split
+
+- Dashboard chunk halved again (323 kB → 160 kB): the 14 dashboard modals and the repertoire tab (with its charts) are now lazy-loaded, mounting only after first use. GlobalPlayer is lazy too, so framer-motion no longer loads for visitors who never play a song. Vendor chunk split by owner: Tone's `standardized-audio-context`, drag-and-drop, dropzone, motion and router/query deps each load only with the features that use them (`vendor` 527 kB → 190 kB).
+- SheetReaderMode's loading/error/empty states and set-transition dialog extracted to `components/reader/ReaderEmptyStates.tsx` with explicit props; the reader component keeps the queue/gesture logic (the tested state machine stays in `utils/readerSession.ts`).
+- Known follow-up, deliberately not done: Lighthouse could not paint the local preview in headless Chrome on the dev machine, so no scores are claimed. The landing/public pages still download the Tone audio chunk because the single root `PlaybackProvider` (which is what lets music keep playing while navigating between dashboard and reader) statically imports the engine. Deferring it needs the audio hook refactored to dynamic-import Tone on first use — worth doing as its own tested change.
+
 ### Round 2
 
 - Lint is now completely clean (0 errors, 0 warnings, enforced with `--max-warnings 0` and in CI). The 36 remaining warnings were fixed properly rather than suppressed: auth and playback contexts/hooks moved out of their provider files into `auth-context.ts`/`playback-context.ts`, `FilterState`/`DEFAULT_FILTERS` moved from the SetlistFilters component into `utils/setlistFilterState.ts`, fetch-on-mount callbacks wrapped in `useCallback` keyed on the ids their effects already depended on, pure helpers hoisted to module level, and the few genuinely intentional omissions (fetch-on-open, mount-only summary, metronome restart, audio load on tab entry) documented at the site. The auth provider value is now memoised so consumers stop re-rendering on unrelated provider renders.

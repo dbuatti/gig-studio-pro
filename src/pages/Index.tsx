@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/components/auth-context';
@@ -38,12 +38,17 @@ import { LogViewer } from '@/components/LogViewer';
 import ActiveSongBanner from '@/components/ActiveSongBanner';
 import SetlistSelector from '@/components/SetlistSelector';
 import { StudioTab } from '@/components/SongStudioView';
-import RepertoireView from '@/components/RepertoireView';
+import { LoadingSpinner } from '@/components/LoadingSpinner';
+
+// Lazy: the repertoire tab (and its charts) only loads when first opened,
+// and the dozen dashboard modals only load after one is first opened.
+// Both were previously in the always-parsed dashboard chunk.
+const RepertoireView = React.lazy(() => import('@/components/RepertoireView'));
+const DashboardModals = React.lazy(() => import('@/components/dashboard/DashboardModals'));
 import GoalTracker from '@/components/GoalTracker';
 import DashboardHeader from '@/components/DashboardHeader';
 import StorageAuditModal from '@/components/StorageAuditModal';
 import RepertoireSummary from '@/components/RepertoireSummary';
-import DashboardModals from '@/components/dashboard/DashboardModals';
 import { sortSongsByStrategy, type SortMode, type FlowStrategy } from '@/utils/SetlistGenerator';
 import { calculateSemitones } from '@/utils/keyUtils';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -446,6 +451,18 @@ const Index = () => {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isStorageAuditOpen, setIsStorageAuditOpen] = useState(false);
   const [isLogViewerOpen, setIsLogViewerOpen] = useState(false);
+
+  // DashboardModals is lazy-loaded: mount it only after a modal has been
+  // opened once, then keep it mounted so dialog close animations still run.
+  const [hasOpenedModal, setHasOpenedModal] = useState(false);
+  const anyModalOpen =
+    isAdminPanelOpen || isPreferencesOpen || isUserGuideOpen || isSongStudioModalOpen ||
+    isKeyManagementOpen || isPerformanceOverlayOpen || isSetlistSortModalOpen ||
+    isSetlistSettingsOpen || isWizardStandaloneOpen || isGlobalSearchOpen ||
+    isMDAuditOpen || isGigPlannerOpen || isShortcutSheetOpen || isStorageAuditOpen;
+  useEffect(() => {
+    if (anyModalOpen) setHasOpenedModal(true);
+  }, [anyModalOpen]);
 
   // Set-level practice states
   const [activeSetGroup, setActiveSetGroup] = useState<number | null>(null);
@@ -1329,6 +1346,7 @@ const Index = () => {
                 <FileText className="w-4 h-4" /> Open Reader
               </Button>
             </div>
+            <Suspense fallback={<LoadingSpinner />}>
             <RepertoireView 
               repertoire={masterRepertoire} 
               onEditSong={handleEditSong} 
@@ -1355,6 +1373,7 @@ const Index = () => {
               missingAudioCount={missingAudioCount}
               isBulkDownloading={isBulkDownloading}
             />
+            </Suspense>
           </TabsContent>
         </Tabs>
       </div>
@@ -1441,73 +1460,77 @@ const Index = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-      <DashboardModals
-        userId={userId}
-        activeSetlist={activeSetlist}
-        activeSong={activeSong}
-        playbackQueue={playback.queue}
-        filteredAndSortedSongs={filteredAndSortedSongs}
-        masterRepertoire={masterRepertoire}
-        allSetlists={allSetlists}
-        audio={audio}
-        globalKeyPreference={globalKeyPreference}
-        preventStageKeyOverwrite={preventStageKeyOverwrite}
-        isSongStudioModalOpen={isSongStudioModalOpen}
-        setIsSongStudioModalOpen={setIsSongStudioModalOpen}
-        songStudioModalSongId={songStudioModalSongId}
-        songStudioModalGigId={songStudioModalGigId}
-        songStudioDefaultTab={songStudioDefaultTab}
-        songStudioVisibleSongs={songStudioVisibleSongs}
-        isPerformanceOverlayOpen={isPerformanceOverlayOpen}
-        setIsPerformanceOverlayOpen={setIsPerformanceOverlayOpen}
-        isAdminPanelOpen={isAdminPanelOpen}
-        setIsAdminPanelOpen={setIsAdminPanelOpen}
-        isPreferencesOpen={isPreferencesOpen}
-        setIsPreferencesOpen={setIsPreferencesOpen}
-        isUserGuideOpen={isUserGuideOpen}
-        setIsUserGuideOpen={setIsUserGuideOpen}
-        isKeyManagementOpen={isKeyManagementOpen}
-        setIsKeyManagementOpen={setIsKeyManagementOpen}
-        isGlobalSearchOpen={isGlobalSearchOpen}
-        setIsGlobalSearchOpen={setIsGlobalSearchOpen}
-        isSetlistSortModalOpen={isSetlistSortModalOpen}
-        setIsSetlistSortModalOpen={setIsSetlistSortModalOpen}
-        isSetlistSettingsOpen={isSetlistSettingsOpen}
-        setIsSetlistSettingsOpen={setIsSetlistSettingsOpen}
-        isMDAuditOpen={isMDAuditOpen}
-        setIsMDAuditOpen={setIsMDAuditOpen}
-        isGigPlannerOpen={isGigPlannerOpen}
-        setIsGigPlannerOpen={setIsGigPlannerOpen}
-        isShortcutSheetOpen={isShortcutSheetOpen}
-        setIsShortcutSheetOpen={setIsShortcutSheetOpen}
-        isStorageAuditOpen={isStorageAuditOpen}
-        setIsStorageAuditOpen={setIsStorageAuditOpen}
-        activeSetGroup={activeSetGroup}
-        setActiveSetGroup={setActiveSetGroup}
-        auditData={auditData}
-        isAuditLoading={isAuditLoading}
-        isWizardStandaloneOpen={isWizardStandaloneOpen}
-        wizardStandaloneSong={wizardStandaloneSong}
-        onWizardClose={() => { setIsWizardStandaloneOpen(false); setWizardStandaloneSong(null); }}
-        onWizardAutoSave={handleWizardAutoSave}
-        onWizardGoToTab={handleWizardGoToTab}
-        onNextTrack={playback.next}
-        onPreviousTrack={playback.previous}
-        onShuffleQueue={handleShufflePerformanceQueue}
-        onUpdateSongInSetlist={handleUpdateSongInSetlist}
-        onUpdateSetlistSongs={handleUpdateSetlistSongs}
-        onDeleteSetlist={handleDeleteSetlist}
-        onRenameSetlist={handleRenameSetlist}
-        onReorderSongs={handleReorderSongs}
-        onRefreshRepertoire={() => fetchSetlistsAndRepertoire()}
-        onAddExistingSong={async (s) => { if (userId) { await syncToMasterRepertoire(userId, [s]); await fetchSetlistsAndRepertoire(); } }}
-        onGlobalSearchAdd={handleGlobalSearchAdd}
-        onBuildGig={handleBuildGig}
-        onSetSongStudioVisibleSongs={setSongStudioVisibleSongs}
-        onSetSongStudioModalGigId={setSongStudioModalGigId}
-        onSetSongStudioModalSongId={setSongStudioModalSongId}
-        onSetSongStudioDefaultTab={setSongStudioDefaultTab}
-      />
+      {hasOpenedModal && (
+        <Suspense fallback={<LoadingSpinner />}>
+        <DashboardModals
+          userId={userId}
+          activeSetlist={activeSetlist}
+          activeSong={activeSong}
+          playbackQueue={playback.queue}
+          filteredAndSortedSongs={filteredAndSortedSongs}
+          masterRepertoire={masterRepertoire}
+          allSetlists={allSetlists}
+          audio={audio}
+          globalKeyPreference={globalKeyPreference}
+          preventStageKeyOverwrite={preventStageKeyOverwrite}
+          isSongStudioModalOpen={isSongStudioModalOpen}
+          setIsSongStudioModalOpen={setIsSongStudioModalOpen}
+          songStudioModalSongId={songStudioModalSongId}
+          songStudioModalGigId={songStudioModalGigId}
+          songStudioDefaultTab={songStudioDefaultTab}
+          songStudioVisibleSongs={songStudioVisibleSongs}
+          isPerformanceOverlayOpen={isPerformanceOverlayOpen}
+          setIsPerformanceOverlayOpen={setIsPerformanceOverlayOpen}
+          isAdminPanelOpen={isAdminPanelOpen}
+          setIsAdminPanelOpen={setIsAdminPanelOpen}
+          isPreferencesOpen={isPreferencesOpen}
+          setIsPreferencesOpen={setIsPreferencesOpen}
+          isUserGuideOpen={isUserGuideOpen}
+          setIsUserGuideOpen={setIsUserGuideOpen}
+          isKeyManagementOpen={isKeyManagementOpen}
+          setIsKeyManagementOpen={setIsKeyManagementOpen}
+          isGlobalSearchOpen={isGlobalSearchOpen}
+          setIsGlobalSearchOpen={setIsGlobalSearchOpen}
+          isSetlistSortModalOpen={isSetlistSortModalOpen}
+          setIsSetlistSortModalOpen={setIsSetlistSortModalOpen}
+          isSetlistSettingsOpen={isSetlistSettingsOpen}
+          setIsSetlistSettingsOpen={setIsSetlistSettingsOpen}
+          isMDAuditOpen={isMDAuditOpen}
+          setIsMDAuditOpen={setIsMDAuditOpen}
+          isGigPlannerOpen={isGigPlannerOpen}
+          setIsGigPlannerOpen={setIsGigPlannerOpen}
+          isShortcutSheetOpen={isShortcutSheetOpen}
+          setIsShortcutSheetOpen={setIsShortcutSheetOpen}
+          isStorageAuditOpen={isStorageAuditOpen}
+          setIsStorageAuditOpen={setIsStorageAuditOpen}
+          activeSetGroup={activeSetGroup}
+          setActiveSetGroup={setActiveSetGroup}
+          auditData={auditData}
+          isAuditLoading={isAuditLoading}
+          isWizardStandaloneOpen={isWizardStandaloneOpen}
+          wizardStandaloneSong={wizardStandaloneSong}
+          onWizardClose={() => { setIsWizardStandaloneOpen(false); setWizardStandaloneSong(null); }}
+          onWizardAutoSave={handleWizardAutoSave}
+          onWizardGoToTab={handleWizardGoToTab}
+          onNextTrack={playback.next}
+          onPreviousTrack={playback.previous}
+          onShuffleQueue={handleShufflePerformanceQueue}
+          onUpdateSongInSetlist={handleUpdateSongInSetlist}
+          onUpdateSetlistSongs={handleUpdateSetlistSongs}
+          onDeleteSetlist={handleDeleteSetlist}
+          onRenameSetlist={handleRenameSetlist}
+          onReorderSongs={handleReorderSongs}
+          onRefreshRepertoire={() => fetchSetlistsAndRepertoire()}
+          onAddExistingSong={async (s) => { if (userId) { await syncToMasterRepertoire(userId, [s]); await fetchSetlistsAndRepertoire(); } }}
+          onGlobalSearchAdd={handleGlobalSearchAdd}
+          onBuildGig={handleBuildGig}
+          onSetSongStudioVisibleSongs={setSongStudioVisibleSongs}
+          onSetSongStudioModalGigId={setSongStudioModalGigId}
+          onSetSongStudioModalSongId={setSongStudioModalSongId}
+          onSetSongStudioDefaultTab={setSongStudioDefaultTab}
+        />
+        </Suspense>
+      )}
     </div>
   );
 };

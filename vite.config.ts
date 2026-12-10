@@ -78,9 +78,28 @@ export default defineConfig(() => ({
             id.includes("/react/") ||
             id.includes("/react-dom/") ||
             id.includes("react-router") ||
-            id.includes("@tanstack/react-query")
+            id.includes("@remix-run/router") ||
+            id.includes("@tanstack/react-query") ||
+            id.includes("@tanstack/query-core")
           ) return "react-vendor";
-          if (id.includes("/tone/") || id.includes("meyda") || id.includes("web-audio-beat-detector")) return "audio";
+          if (
+            id.includes("/tone/") || id.includes("meyda") || id.includes("web-audio-beat-detector") ||
+            id.includes("standardized-audio-context") || id.includes("automation-events")
+          ) return "audio";
+          // Setlist drag-reorder (dashboard only) and its redux store.
+          if (id.includes("react-beautiful-dnd") || id.includes("/redux/") || id.includes("redux@") || id.includes("@reduxjs")) return "dnd";
+          // PDF/file upload zones (studio + profile only).
+          if (id.includes("react-dropzone") || id.includes("file-selector")) return "dropzone";
+          // Heavy, route-specific libraries get their own chunks so they are
+          // only fetched by the routes that import them (e.g. recharts is
+          // dashboard-only; framer-motion no longer rides along on the
+          // public landing page once GlobalPlayer is lazy).
+          if (id.includes("recharts")) return "charts";
+          if (
+            id.includes("framer-motion") || id.includes("motion-dom") || id.includes("motion-utils") ||
+            id.includes("@react-spring") || id.includes("@use-gesture")
+          ) return "motion";
+          if (id.includes("date-fns")) return "dates";
           return "vendor";
         },
       },

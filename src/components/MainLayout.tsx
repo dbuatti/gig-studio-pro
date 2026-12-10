@@ -6,7 +6,11 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { PlaybackProvider } from "@/components/PlaybackProvider";
-import GlobalPlayer from "@/components/GlobalPlayer";
+
+// Lazy: GlobalPlayer pulls in framer-motion and renders nothing until a song
+// is active, so deferring it keeps the animation library off the landing
+// and public pages.
+const GlobalPlayer = React.lazy(() => import("@/components/GlobalPlayer"));
 import { useIsAdmin } from "@/hooks/use-is-admin";
 
 const Login = React.lazy(() => import("@/pages/Login"));
@@ -115,7 +119,9 @@ const MainLayout = () => {
         </main>
       </Suspense>
       </ErrorBoundary>
-      <GlobalPlayer />
+      <Suspense fallback={null}>
+        <GlobalPlayer />
+      </Suspense>
     </PlaybackProvider>
   );
 };
