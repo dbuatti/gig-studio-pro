@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -9,7 +9,7 @@ import {
   FileText, Music, HardDrive, RefreshCw, ShieldAlert, X, ExternalLink
 } from 'lucide-react';
 import { Badge } from "@/components/ui/badge";
-import { useAuth } from '@/components/AuthProvider';
+import { useAuth } from '@/components/auth-context';
 import { showSuccess, showError, showInfo } from '@/utils/toast';
 import { cn } from '@/lib/utils';
 import { r2Storage } from '@/utils/r2Storage';
@@ -34,7 +34,7 @@ const StorageAuditModal: React.FC<StorageAuditModalProps> = ({ isOpen, onClose, 
   const [isPurging, setIsPurging] = useState(false);
   const [storageFiles, setStorageFiles] = useState<StorageFile[]>([]);
   
-  const fetchStorageFiles = async () => {
+  const fetchStorageFiles = useCallback(async () => {
     if (!user) return;
     setIsLoading(true);
     try {
@@ -45,13 +45,13 @@ const StorageAuditModal: React.FC<StorageAuditModalProps> = ({ isOpen, onClose, 
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [user]);
 
   useEffect(() => {
     if (isOpen) {
       fetchStorageFiles();
     }
-  }, [isOpen]);
+  }, [isOpen, fetchStorageFiles]);
 
   const auditResults = useMemo(() => {
     const dbUrls = new Set();

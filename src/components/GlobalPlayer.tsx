@@ -7,7 +7,7 @@ import {
   Disc3, Loader2, ListMusic, Music2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { usePlayback } from './PlaybackProvider';
+import { usePlayback } from '@/components/playback-context';
 
 const formatTime = (seconds: number | undefined): string => {
   if (!seconds || !isFinite(seconds) || seconds < 0) return '0:00';
@@ -349,6 +349,8 @@ const GlobalPlayer: React.FC = () => {
                         <button
                           key={`${song.id}-${i}`}
                           type="button"
+                          aria-label={`Play ${song.name}${song.artist ? ` by ${song.artist}` : ''}`}
+                          aria-current={isCurrent || undefined}
                           onClick={() => selectSong(song, { autoplay: true })}
                           className={cn(
                             'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors',

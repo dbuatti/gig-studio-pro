@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -13,7 +13,7 @@ import {
   AlignLeft, AlignCenter, AlignRight, Moon, Sun, Loader2, Globe, MonitorX,
   X, Zap, User
 } from 'lucide-react';
-import { useAuth } from './AuthProvider';
+import { useAuth } from '@/components/auth-context';
 import { cn } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -59,16 +59,16 @@ const PreferencesModal: React.FC<PreferencesModalProps> = ({ isOpen, onClose }) 
 
   const { theme, toggleTheme } = useTheme();
 
+  const fetchYtKey = useCallback(async () => {
+    const { data } = await supabase.from('profiles').select('youtube_api_key').eq('id', user?.id).single();
+    if (data?.youtube_api_key) setYtApiKey(data.youtube_api_key);
+  }, [user]);
+
   useEffect(() => {
     if (isOpen && user) {
       fetchYtKey();
     }
-  }, [isOpen, user]);
-
-  const fetchYtKey = async () => {
-    const { data } = await supabase.from('profiles').select('youtube_api_key').eq('id', user?.id).single();
-    if (data?.youtube_api_key) setYtApiKey(data.youtube_api_key);
-  };
+  }, [isOpen, user, fetchYtKey]);
 
   const handleSaveYtKey = async () => {
     if (!user) return;

@@ -3,9 +3,9 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/components/AuthProvider';
+import { useAuth } from '@/components/auth-context';
 import { useSettings } from '@/hooks/use-settings';
-import { usePlayback } from '@/components/PlaybackProvider';
+import { usePlayback } from '@/components/playback-context';
 import { showSuccess, showInfo, showWarning, showError } from '@/utils/toast';
 import { cn } from '@/lib/utils';
 import { syncToMasterRepertoire, calculateReadiness } from '@/utils/repertoireSync';
@@ -31,7 +31,7 @@ import {
 
 // Custom Components
 import SetlistManager, { SetlistSong, Setlist } from '@/components/SetlistManager';
-import { FilterState, DEFAULT_FILTERS } from '@/components/SetlistFilters';
+import { FilterState, DEFAULT_FILTERS } from '@/utils/setlistFilterState';
 import SetlistStats from '@/components/SetlistStats';
 import FloatingCommandDock from '@/components/FloatingCommandDock';
 import { LogViewer } from '@/components/LogViewer';
@@ -332,10 +332,13 @@ const Index = () => {
       : 'none';
 
   // Make the full repertoire available to the global player so its readiness
-  // band buttons can build queues from anywhere in the app.
+  // band buttons can build queues from anywhere in the app. setLibrary is a
+  // stable action, so depend on it directly rather than the whole (ticking)
+  // playback object.
+  const { setLibrary } = playback;
   useEffect(() => {
-    playback.setLibrary(masterRepertoire);
-  }, [masterRepertoire, playback.setLibrary]);
+    setLibrary(masterRepertoire);
+  }, [masterRepertoire, setLibrary]);
 
   useEffect(() => {
     localStorage.setItem('gig_active_filters', JSON.stringify(activeFilters));
@@ -952,7 +955,7 @@ const Index = () => {
     await fetchSetlistsAndRepertoire();
     setActiveSetlistId(newSetlist.id);
     showSuccess(`"${proposedName}" gig created with ${uniqueLibrarySongs.length + uniqueExternalSongs.length} songs!`);
-  }, [userId, fetchSetlistsAndRepertoire]);
+  }, [userId, fetchSetlistsAndRepertoire, masterRepertoire]);
 
   const handleAutoLink = useCallback(async () => {
     const missing = masterRepertoire.filter(s => !s.youtubeUrl || s.youtubeUrl.trim() === "");
@@ -1037,7 +1040,7 @@ const Index = () => {
     } finally {
       setIsBulkDownloading(false);
     }
-  }, [userId, masterRepertoire, fetchSetlistsAndRepertoire, supabase]);
+  }, [userId, masterRepertoire, fetchSetlistsAndRepertoire]);
 
   const handleClearAutoLinks = useCallback(async () => {
     const autoLinked = masterRepertoire.filter(s => s.metadata_source === 'auto_populated');

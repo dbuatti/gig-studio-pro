@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { useAuth } from '@/components/AuthProvider';
+import { useAuth } from '@/components/auth-context';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -146,21 +146,21 @@ const Profile = () => {
   return (
     <div className="min-h-screen lg:h-screen bg-background text-foreground flex flex-col lg:flex-row lg:overflow-hidden">
       <div className="w-full lg:w-[450px] flex flex-col border-b lg:border-b-0 lg:border-r border-border shrink-0 bg-card">
-        <div className="p-4 sm:p-6 border-b border-border bg-slate-900/90 backdrop-blur-xl flex items-center justify-between shrink-0 min-h-[72px] lg:h-[72px]">
+        <div className="p-4 sm:p-6 border-b border-border bg-card/90 backdrop-blur-xl flex items-center justify-between shrink-0 min-h-[72px] lg:h-[72px]">
           <div className="flex items-center gap-4">
             <Button 
               variant="ghost" 
               size="icon" 
               onClick={() => navigate('/')} 
-              className="h-11 w-11 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 transition-all"
+              className="h-11 w-11 rounded-xl bg-muted hover:bg-accent text-muted-foreground transition-all"
               title="Back to Dashboard"
               aria-label="Back to Dashboard"
             >
               <ArrowLeft className="w-5 h-5" />
             </Button>
             <div>
-              <h1 className="text-lg font-black uppercase tracking-tight text-white">Public Presence</h1>
-              <p className="text-[9px] text-slate-400 font-black uppercase tracking-widest">Global Profile Engine</p>
+              <h1 className="text-lg font-black uppercase tracking-tight text-foreground">Public Presence</h1>
+              <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">Global Profile Engine</p>
             </div>
           </div>
           {saving && <Loader2 className="w-4 h-4 animate-spin text-indigo-500" />}

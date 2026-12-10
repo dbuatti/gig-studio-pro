@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import ReaderPreview from './ReaderPreview';
 import MasteryRating from './MasteryRating';
 import { SetlistSong } from './SetlistManager';
-import { useAuth } from './AuthProvider';
+import { useAuth } from '@/components/auth-context';
 import { supabase } from '@/integrations/supabase/client';
 import { r2Storage } from '@/utils/r2Storage';
 import { showError, showSuccess, showInfo } from '@/utils/toast';
@@ -144,7 +144,7 @@ const ReadinessWizardModal: React.FC<ReadinessWizardModalProps> = ({
     setFormData(prev => ({ ...prev, ...updates }));
     handleAutoSave(updates);
   }, [handleAutoSave]);
-  const checked = formData.readiness_checklist || [];
+  const checked = useMemo(() => formData.readiness_checklist || [], [formData.readiness_checklist]);
   const [justCompletedId, setJustCompletedId] = useState<string | null>(null);
   const [showCelebration, setShowCelebration] = useState(false);
   const [showSummary, setShowSummary] = useState(defaultToSummary ?? false);
@@ -171,7 +171,7 @@ const ReadinessWizardModal: React.FC<ReadinessWizardModalProps> = ({
     setChordsText(value);
     clearTimeout(chordsSaveTimerRef.current);
     chordsSaveTimerRef.current = setTimeout(() => updateForm({ ug_chords_text: value }), 400);
-  }, [handleAutoSave]);
+  }, [updateForm]);
 
   // Clear manual undo flags when user makes real data changes (so auto-complete can re-fire)
   const prevFormDataRef = useRef(formData);
@@ -184,7 +184,7 @@ const ReadinessWizardModal: React.FC<ReadinessWizardModalProps> = ({
       }
     }
     prevFormDataRef.current = formData;
-  }, [formData]);
+  }, [formData, manuallyUndone.size]);
 
   const uncheckedStep = navigateToStepId
     ? STEPS.find(s => s.id === navigateToStepId) || STEPS.find(s => !checked.includes(s.id)) || null
@@ -430,7 +430,7 @@ const ReadinessWizardModal: React.FC<ReadinessWizardModalProps> = ({
     } finally {
       setIsQueuingExtraction(false);
     }
-  }, [formData.youtubeUrl, formData.master_id, formData.id, user?.id, hasAudio, handleAutoSave]);
+  }, [formData.youtubeUrl, formData.master_id, formData.id, user?.id, hasAudio, updateForm]);
 
   // Poll extraction status from DB when recently queued
   const songDbId = formData.master_id || formData.id;
@@ -540,9 +540,12 @@ const ReadinessWizardModal: React.FC<ReadinessWizardModalProps> = ({
 
   const allSubtasksDone = subtaskStates.length > 0 && subtaskStates.every(s => s.done);
 
-  // Auto-show summary when song is over 75% ready
+  // Auto-show summary when song is over 75% ready. Mount-only on purpose:
+  // depending on progress/allDone would reopen the summary over a user who
+  // deliberately closed it.
   useEffect(() => {
     if (progress >= 75 && !allDone) setShowSummary(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Auto-complete steps when all sub-tasks are data-complete
@@ -551,7 +554,7 @@ const ReadinessWizardModal: React.FC<ReadinessWizardModalProps> = ({
       const updated = [...checked, currentStep.id];
       updateForm({ readiness_checklist: updated });
     }
-  }, [allSubtasksDone, currentStep?.id]);
+  }, [allSubtasksDone, currentStep, checked, updateForm]);
 
   // Parse highest note — local state so partial selections don't reset the dropdowns
   const noteMatch = (formData.highest_note_original || '').match(/^([A-G][#b]?)([0-8])$/);
@@ -617,7 +620,7 @@ const ReadinessWizardModal: React.FC<ReadinessWizardModalProps> = ({
     } finally {
       setPdfUploading(null);
     }
-  }, [user, formData, handleAutoSave]);
+  }, [user, formData, updateForm]);
 
   const scoreDropzone = useDropzone({
     onDrop: (files) => { void uploadPdf(files, 'score'); },

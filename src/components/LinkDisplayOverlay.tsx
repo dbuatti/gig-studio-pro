@@ -6,7 +6,7 @@ import { ArrowRight, Trash2, Edit3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/components/AuthProvider';
+import { useAuth } from '@/components/auth-context';
 import { showSuccess, showError } from '@/utils/toast';
 import { useSettings } from '@/hooks/use-settings';
 
@@ -136,7 +136,7 @@ const LinkDisplayOverlay: React.FC<LinkDisplayOverlayProps> = ({
       cursor: isEditingMode ? 'grab' : 'pointer',
       pointerEvents: 'auto',
     };
-  }, [currentPage, pageContainerRef, overlayWrapperRef, globalLinkSize, isEditingMode]);
+  }, [pageContainerRef, overlayWrapperRef, globalLinkSize, isEditingMode]);
 
   return (
     <TooltipProvider>

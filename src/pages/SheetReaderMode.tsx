@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/components/AuthProvider';
+import { useAuth } from '@/components/auth-context';
 import { SetlistSong, UGChordsConfig } from '@/components/SetlistManager';
 import { mapRepertoireRowToSetlistSong } from '@/utils/publicPages';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,7 @@ import { calculateReadiness, syncToMasterRepertoire } from '@/utils/repertoireSy
 import { showError, showSuccess, showInfo } from '@/utils/toast';
 import UGChordsReader from '@/components/UGChordsReader';
 import { useToneAudio } from '@/hooks/use-tone-audio';
-import { usePlaybackActions } from '@/components/PlaybackProvider';
+import { usePlaybackActions } from '@/components/playback-context';
 import { calculateSemitones } from '@/utils/keyUtils';
 import { useReaderSettings } from '@/hooks/use-reader-settings';
 import SheetReaderHeader from '@/components/SheetReaderHeader';

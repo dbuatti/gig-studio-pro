@@ -19,7 +19,8 @@ import SetlistMultiSelector from './SetlistMultiSelector';
 import ReaderStatusChip from './ReaderStatusChip';
 import { DEFAULT_UG_CHORDS_CONFIG } from '@/utils/constants';
 import { showSuccess } from '@/utils/toast';
-import SetlistFilters, { FilterState, DEFAULT_FILTERS } from './SetlistFilters';
+import SetlistFilters from './SetlistFilters';
+import { DEFAULT_FILTERS, type FilterState } from '@/utils/setlistFilterState';
 import SetlistExporter from './SetlistExporter';
 import BatchImportRepertoire from './BatchImportRepertoire';
 

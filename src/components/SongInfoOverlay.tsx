@@ -21,12 +21,14 @@ const SongInfoOverlay: React.FC<SongInfoOverlayProps> = ({ song }) => {
     }, 3500);
   }, []);
 
-  // Trigger on song change
+  // Trigger on song change (by id: a fresh song object for the same song,
+  // e.g. after a save, should not re-trigger the overlay).
+  const songId = song?.id;
   useEffect(() => {
-    if (song) {
+    if (songId) {
       showOverlay();
     }
-  }, [song?.id, showOverlay]);
+  }, [songId, showOverlay]);
 
   // Trigger on mouse movement
   useEffect(() => {

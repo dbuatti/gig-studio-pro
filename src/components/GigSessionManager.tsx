@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/components/AuthProvider';
+import { useAuth } from '@/components/auth-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -31,11 +31,7 @@ const GigSessionManager: React.FC<GigSessionManagerProps> = ({ setlistId }) => {
   const [newCode, setNewCode] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchSessions();
-  }, [setlistId]);
-
-  const fetchSessions = async () => {
+  const fetchSessions = useCallback(async () => {
     if (!user) return;
     setLoading(true);
     try {
@@ -52,7 +48,11 @@ const GigSessionManager: React.FC<GigSessionManagerProps> = ({ setlistId }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, setlistId]);
+
+  useEffect(() => {
+    fetchSessions();
+  }, [fetchSessions]);
 
   const createSession = async () => {
     if (!user || !newCode.trim()) return;

@@ -388,7 +388,7 @@ export function useToneAudio(suppressToasts: boolean = false, onEnded?: () => vo
         }
       }
     }
-  }, [duration, isPlaying]);
+  }, [duration, isPlaying, stopPlayback]);
 
   const setCompressorThreshold = useCallback((t: number) => setCompressorThresholdState(t), []);
   const setCompressorRatio = useCallback((r: number) => setCompressorRatioState(r), []);

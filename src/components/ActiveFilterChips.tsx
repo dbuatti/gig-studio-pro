@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { X } from 'lucide-react';
-import { DEFAULT_FILTERS, type FilterState } from '@/components/SetlistFilters';
+import { DEFAULT_FILTERS, type FilterState } from '@/utils/setlistFilterState';
 
 const FILTER_LABELS: Record<Exclude<keyof FilterState, 'readiness'>, string> = {
   hasAudio: 'Audio',
@@ -24,7 +24,7 @@ const valueLabel = (value: string) =>
   value === 'yes' ? '' : value === 'no' ? 'no ' : value === 'full' ? 'full ' : value === 'itunes' ? 'preview ' : value === 'none' ? 'no ' : `${value} `;
 
 /** Turns the active filters into readable, removable chips. */
-export const describeActiveFilters = (filters: FilterState): Array<{ key: keyof FilterState; label: string }> => {
+const describeActiveFilters = (filters: FilterState): Array<{ key: keyof FilterState; label: string }> => {
   const chips: Array<{ key: keyof FilterState; label: string }> = [];
   if (filters.readiness > 0) chips.push({ key: 'readiness', label: `Readiness ≥ ${filters.readiness}%` });
   for (const key of Object.keys(FILTER_LABELS) as Array<keyof typeof FILTER_LABELS>) {

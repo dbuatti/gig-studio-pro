@@ -9,7 +9,7 @@ import {
   Music, CheckCircle2, Hash, FileText, ChevronRight
 } from 'lucide-react';
 import { cn } from "@/lib/utils";
-import { FilterState } from './SetlistFilters';
+import { FilterState } from '@/utils/setlistFilterState';
 
 interface GoalStat {
   label: string;

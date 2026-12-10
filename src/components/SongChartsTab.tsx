@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { SetlistSong } from './SetlistManager';
 import { ExternalLink, ShieldCheck, Printer, FileText, Music, Guitar, Search, Maximize, Minimize, Eye, Globe, Upload, Loader2, FileType } from 'lucide-react';
 import { showError, showSuccess } from '@/utils/toast';
-import { useAuth } from '@/components/AuthProvider';
+import { useAuth } from '@/components/auth-context';
 import { r2Storage } from '@/utils/r2Storage';
 import UGChordsEditor from './UGChordsEditor';
 import UGChordsReader from './UGChordsReader';

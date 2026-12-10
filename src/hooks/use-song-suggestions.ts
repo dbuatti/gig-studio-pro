@@ -12,25 +12,25 @@ interface UseSongSuggestionsProps {
   activeSetlistSongs?: SetlistSong[];
 }
 
+const normalize = (str: string = "") => {
+  return str
+    .toLowerCase()
+    .replace(/\(.*\)/g, '')
+    .replace(/\[.*\]/g, '')
+    .replace(/[^a-z0-9]/g, '')
+    .trim();
+};
+
+const getNormalizedKey = (name: string, artist: string) => {
+  return `${normalize(name)}-${normalize(artist)}`;
+};
+
 export function useSongSuggestions({ repertoire, limit = 10, activeSetlistSongs = [] }: UseSongSuggestionsProps) {
   const [suggestions, setSuggestions] = useState<SongSuggestion[]>([]);
   const [ignoredKeys, setIgnored] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isQuotaError, setIsQuotaError] = useState(false);
-
-  const normalize = (str: string = "") => {
-    return str
-      .toLowerCase()
-      .replace(/\(.*\)/g, '') 
-      .replace(/\[.*\]/g, '')
-      .replace(/[^a-z0-9]/g, '') 
-      .trim();
-  };
-
-  const getNormalizedKey = (name: string, artist: string) => {
-    return `${normalize(name)}-${normalize(artist)}`;
-  };
 
   const existingKeys = useMemo(() => {
     const keys = new Set(repertoire.map(s => getNormalizedKey(s.name, s.artist || "")));

@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { motion } from 'framer-motion';
 import { ArrowLeft, Check, Sparkles, Loader2, AlertCircle, ShieldAlert, Globe, X, Target } from 'lucide-react'; 
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/components/AuthProvider';
+import { useAuth } from '@/components/auth-context';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useToneAudio, AudioEngineControls } from '@/hooks/use-tone-audio';
 import { useSettings } from '@/hooks/use-settings';
@@ -105,7 +105,7 @@ const SongStudioView: React.FC<SongStudioViewProps> = ({
     currentSongRef.current = song;
   }, [song]);
 
-  const performSave = async (currentUpdates: Partial<SetlistSong>) => {
+  const performSave = useCallback(async (currentUpdates: Partial<SetlistSong>) => {
     const targetSong = currentSongRef.current;
     if (!targetSong || !user) return;
 
@@ -129,7 +129,7 @@ const SongStudioView: React.FC<SongStudioViewProps> = ({
     } finally {
       setIsSaving(false);
     }
-  };
+  }, [user]);
 
   const handleAutoSave = useCallback((updates: Partial<SetlistSong>) => {
     setFormData(prev => ({ ...prev, ...updates }));
@@ -139,7 +139,7 @@ const SongStudioView: React.FC<SongStudioViewProps> = ({
     saveTimeoutRef.current = setTimeout(() => {
       performSave(lastPendingUpdatesRef.current);
     }, 1000);
-  }, [user, gigId, formData]);
+  }, [performSave]);
 
   const activeAutoSave = externalAutoSave || handleAutoSave;
 
@@ -263,8 +263,12 @@ const SongStudioView: React.FC<SongStudioViewProps> = ({
     }
   };
 
+  // Fetch once per song/gig. fetchData also reads audio/activeTab, whose
+  // identities change constantly — depending on them would reload the song
+  // mid-edit.
   useEffect(() => {
     fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [songId, gigId]);
 
   // Auto-open wizard when song loads and wizard mode is on
@@ -283,6 +287,9 @@ const SongStudioView: React.FC<SongStudioViewProps> = ({
     if (isAudioContext && isDifferentUrl) {
       audio.loadFromUrl(audioUrl, song.pitch ?? 0, true);
     }
+    // Deliberate: load when entering the tab / finishing loading, not on
+    // every audio tick (audio/song change identity during playback/saves).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, loading]);
 
   const {

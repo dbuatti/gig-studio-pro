@@ -180,7 +180,7 @@ const ReaderBrowser: React.FC<ReaderBrowserProps> = (props) => {
       localStorage.setItem(UI_KEY, JSON.stringify({ query, expandedSetlist, expandedSet, scroll: scrollRef.current }));
     } catch { /* ignore */ }
   };
-  useEffect(saveUi, [query, expandedSetlist, expandedSet]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(saveUi, [query, expandedSetlist, expandedSet]);
   const [setlistSongs, setSetlistSongs] = useState<Record<string, SetlistSong[] | 'loading'>>({});
   const [copiedNight, setCopiedNight] = useState<string | null>(null);
 

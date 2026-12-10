@@ -4,6 +4,11 @@ All notable changes to Gig Studio Pro are documented here.
 
 ## General uplift — health, UI/UX/IA
 
+### Round 2
+
+- Lint is now completely clean (0 errors, 0 warnings, enforced with `--max-warnings 0` and in CI). The 36 remaining warnings were fixed properly rather than suppressed: auth and playback contexts/hooks moved out of their provider files into `auth-context.ts`/`playback-context.ts`, `FilterState`/`DEFAULT_FILTERS` moved from the SetlistFilters component into `utils/setlistFilterState.ts`, fetch-on-mount callbacks wrapped in `useCallback` keyed on the ids their effects already depended on, pure helpers hoisted to module level, and the few genuinely intentional omissions (fetch-on-open, mount-only summary, metronome restart, audio load on tab entry) documented at the site. The auth provider value is now memoised so consumers stop re-rendering on unrelated provider renders.
+- Profile header tokenised (was hardcoded dark slate, unreadable contrast in light mode); queue items in the full-screen player now announce "Play <song> by <artist>" and mark the current track.
+
 ### Health
 
 - Typecheck is clean again: Sentry v11 removed `sendDefaultPii`, replaced with `dataCollection` (no user info, cookies, headers or bodies collected automatically).

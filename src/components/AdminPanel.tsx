@@ -8,7 +8,7 @@ import {
   Zap, ShieldAlert, Cloud, Type, HardDrive, Music, 
   Apple, AlertCircle, CheckCircle2, X, Cookie
 } from 'lucide-react';
-import { useAuth } from './AuthProvider';
+import { useAuth } from '@/components/auth-context';
 import { cleanAllSetlists } from '@/utils/setlistCleanup';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';

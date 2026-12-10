@@ -37,7 +37,7 @@ import { calculateSemitones, formatKey } from '@/utils/keyUtils';
 import { normalizeSearch } from '@/utils/searchUtils';
 import { useSettings } from '@/hooks/use-settings';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from './AuthProvider';
+import { useAuth } from '@/components/auth-context';
 
 interface ResourceAuditModalProps {
   isOpen: boolean;

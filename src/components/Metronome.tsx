@@ -73,11 +73,15 @@ const Metronome: React.FC<MetronomeProps> = ({ initialBpm = 120 }) => {
     return den === '8' ? '8n' : '4n';
   };
 
+  // Restart the loop when tempo/signature changes while playing.
+  // isPlaying is read but deliberately not a dep: the play toggle has its
+  // own start path, and depending on it could double-start the loop.
   useEffect(() => {
     if (isPlaying) {
       stopMetronome();
       startMetronome();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bpm, timeSignature]);
 
   const startMetronome = async () => {

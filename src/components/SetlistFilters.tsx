@@ -28,40 +28,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-
-export interface FilterState {
-  hasAudio: 'all' | 'full' | 'itunes' | 'none';
-  hasVideo: 'all' | 'yes' | 'no';
-  hasChart: 'all' | 'yes' | 'no';
-  hasPdf: 'all' | 'yes' | 'no';
-  hasUg: 'all' | 'yes' | 'no';
-  hasReader: 'all' | 'yes' | 'no';
-  isConfirmed: 'all' | 'yes' | 'no';
-  isApproved: 'all' | 'yes' | 'no';
-  readiness: number; 
-  hasUgChords: 'all' | 'yes' | 'no';
-  hasLyrics: 'all' | 'yes' | 'no';
-  hasHighestNote: 'all' | 'yes' | 'no';
-  hasOriginalKey: 'all' | 'yes' | 'no';
-  inSetlist: 'all' | 'yes' | 'no';
-}
-
-export const DEFAULT_FILTERS: FilterState = {
-  hasAudio: 'all',
-  hasVideo: 'all',
-  hasChart: 'all',
-  hasPdf: 'all',
-  hasUg: 'all',
-  hasReader: 'all',
-  isConfirmed: 'all',
-  isApproved: 'all',
-  readiness: 0,
-  hasUgChords: 'all',
-  hasLyrics: 'all',
-  hasHighestNote: 'all',
-  hasOriginalKey: 'all',
-  inSetlist: 'all',
-};
+import { DEFAULT_FILTERS, type FilterState } from "@/utils/setlistFilterState";
 
 interface SetlistFiltersProps {
   onFilterChange: (filters: FilterState) => void;

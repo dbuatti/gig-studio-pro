@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/components/AuthProvider';
+import { useAuth } from '@/components/auth-context';
 import { DEFAULT_UG_CHORDS_CONFIG } from '@/utils/constants';
 import { safeJsonParse } from '@/utils/safeJson';
 

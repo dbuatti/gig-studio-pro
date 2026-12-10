@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { useAuth } from '@/components/AuthProvider';
+import { useAuth } from '@/components/auth-context';
 import { supabase } from '@/integrations/supabase/client';
 import { PRODUCT } from '@/config/product';
 

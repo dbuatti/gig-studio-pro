@@ -7,7 +7,7 @@ import {
   Waves, Sparkles, Rocket, Globe, 
   ShieldCheck, Activity, Layers, Zap
 } from 'lucide-react';
-import { useAuth } from '@/components/AuthProvider';
+import { useAuth } from '@/components/auth-context';
 import { ProductFooter } from "@/components/SupportBanner";
 
 const Landing = () => {

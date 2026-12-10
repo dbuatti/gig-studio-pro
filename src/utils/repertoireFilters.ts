@@ -1,7 +1,7 @@
 "use client";
 
 import { SetlistSong } from "@/components/SetlistManager";
-import { FilterState } from "@/components/SetlistFilters";
+import { FilterState } from "@/utils/setlistFilterState";
 import { calculateReadiness } from "./repertoireSync";
 import { matchesSearch } from "./searchUtils";
 

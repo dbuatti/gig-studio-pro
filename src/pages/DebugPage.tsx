@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Loader2, UploadCloud, FileText, Plus, ArrowRight, X, Ruler, Edit3, Trash2, ChevronLeft, ChevronRight, Settings2, Maximize, Minimize } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/components/AuthProvider';
+import { useAuth } from '@/components/auth-context';
 import { showSuccess, showError, showInfo } from '@/utils/toast';
 import LinkEditorOverlay from '@/components/LinkEditorOverlay';
 import LinkDisplayOverlay, { SheetLink } from '@/components/LinkDisplayOverlay';

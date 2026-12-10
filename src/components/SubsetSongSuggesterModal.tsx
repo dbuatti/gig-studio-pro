@@ -69,12 +69,15 @@ export const SubsetSongSuggesterModal: React.FC<SubsetSongSuggesterModalProps> =
   const [repoAdding, setRepoAdding] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
+  // Fetch once when the modal opens, with the props captured at open time.
+  // Re-running on every prop change would refetch while the user browses.
   useEffect(() => {
     if (isOpen) {
       fetchSuggestions();
     } else {
       stopPreview();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
   const stopPreview = () => {

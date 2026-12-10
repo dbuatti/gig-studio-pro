@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SetlistSong } from '@/components/SetlistManager';
-import type { FilterState } from '@/components/SetlistFilters';
+import type { FilterState } from '@/utils/setlistFilterState';
 import { filterSongs } from './repertoireFilters';
 
 const filters: FilterState = {
