@@ -17,7 +17,7 @@ import { DEFAULT_UG_CHORDS_CONFIG } from '@/utils/constants';
 import { autoVibeCheck } from '@/utils/vibeUtils';
 
 // UI Components
-import { Plus, Calendar, Sparkles, Edit3, Trash2, FileText, Play, Shuffle } from 'lucide-react';
+import { Plus, Calendar, Edit3, Trash2, FileText, Play, Shuffle } from 'lucide-react';
 import { DashboardSkeleton } from '@/components/skeletons/DashboardSkeleton';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
@@ -1137,21 +1137,12 @@ const Index = () => {
 
       <div className="flex-1 flex flex-col w-full max-w-[1600px] mx-auto p-4 md:p-6 lg:p-8 pb-32 md:pb-28 overflow-y-auto custom-scrollbar relative z-10">
         <Tabs value={activeDashboardView} onValueChange={(v) => setSearchParams({ view: v })} className="w-full">
-          <div className="mb-4 flex items-center justify-between">
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-indigo-400" />
-                <h2 className="text-sm font-black uppercase tracking-[0.3em] text-indigo-400">Welcome Back</h2>
-              </div>
-              {!isMobile && (
-                <p className="text-xs text-slate-500 font-bold uppercase tracking-widest">
-                  {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
-                </p>
-              )}
-            </div>
-          </div>
-
+          {/* The header is the top of the page: brand, Reader entry point,
+              tools and the Gigs/Repertoire tabs. The old "Welcome Back +
+              date" block above it duplicated the brand and pushed the
+              primary controls down, so it was removed. */}
           <DashboardHeader
+            onOpenReader={() => openReaderAt(null)}
             onOpenStorageAudit={() => setIsStorageAuditOpen(true)}
             onOpenAdmin={openAdminPanel}
             onOpenMDAudit={() => setIsMDAuditOpen(true)}
@@ -1391,58 +1382,58 @@ const Index = () => {
       <LogViewer isOpen={isLogViewerOpen} onClose={() => setIsLogViewerOpen(false)} />
 
       <Dialog open={isCreateDialogOpen} onOpenChange={(open) => { if (!open) setIsCreateDialogOpen(false); }}>
-        <DialogContent className="max-w-md bg-slate-950 border-white/10 text-white rounded-[2rem] p-8 shadow-2xl">
+        <DialogContent className="max-w-md bg-studio-surface border-studio-border text-studio-foreground rounded-[2rem] p-8 shadow-2xl">
           <DialogHeader>
             <DialogTitle className="text-xl font-black uppercase tracking-tight">Create Setlist</DialogTitle>
-            <DialogDescription className="text-slate-400 font-medium">Enter a name for your new setlist.</DialogDescription>
+            <DialogDescription className="text-studio-muted font-medium">Enter a name for your new setlist.</DialogDescription>
           </DialogHeader>
           <Input
             value={newSetlistName}
             onChange={(e) => setNewSetlistName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && doCreateSetlist()}
             placeholder="Setlist name..."
-            className="bg-slate-900 border-white/10 h-12 px-5 rounded-xl text-white placeholder:text-slate-600 mt-2"
+            className="bg-studio-raised border-studio-border h-11 px-5 rounded-xl text-studio-foreground placeholder:text-studio-muted mt-2"
             autoFocus
           />
           <DialogFooter className="mt-4">
-            <Button onClick={() => setIsCreateDialogOpen(false)} variant="ghost" className="h-12 px-6 rounded-xl text-slate-400 hover:text-white">Cancel</Button>
-            <Button onClick={doCreateSetlist} disabled={!newSetlistName.trim()} className="h-12 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-[10px] uppercase tracking-widest">Create</Button>
+            <Button onClick={() => setIsCreateDialogOpen(false)} variant="ghost" className="h-11 px-6 rounded-xl text-studio-muted hover:text-studio-foreground">Cancel</Button>
+            <Button onClick={doCreateSetlist} disabled={!newSetlistName.trim()} className="h-11 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-[10px] uppercase tracking-widest">Create</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={!!renameTarget} onOpenChange={(open) => { if (!open) setRenameTarget(null); }}>
-        <DialogContent className="max-w-md bg-slate-950 border-white/10 text-white rounded-[2rem] p-8 shadow-2xl">
+        <DialogContent className="max-w-md bg-studio-surface border-studio-border text-studio-foreground rounded-[2rem] p-8 shadow-2xl">
           <DialogHeader>
             <DialogTitle className="text-xl font-black uppercase tracking-tight">Rename Setlist</DialogTitle>
-            <DialogDescription className="text-slate-400 font-medium">Enter a new name for this setlist.</DialogDescription>
+            <DialogDescription className="text-studio-muted font-medium">Enter a new name for this setlist.</DialogDescription>
           </DialogHeader>
           <Input
             value={renameTarget?.currentName || ""}
             onChange={(e) => setRenameTarget(prev => prev ? { ...prev, currentName: e.target.value } : null)}
             onKeyDown={(e) => e.key === 'Enter' && doRenameSetlist()}
             placeholder="Setlist name..."
-            className="bg-slate-900 border-white/10 h-12 px-5 rounded-xl text-white placeholder:text-slate-600 mt-2"
+            className="bg-studio-raised border-studio-border h-11 px-5 rounded-xl text-studio-foreground placeholder:text-studio-muted mt-2"
             autoFocus
           />
           <DialogFooter className="mt-4">
-            <Button onClick={() => setRenameTarget(null)} variant="ghost" className="h-12 px-6 rounded-xl text-slate-400 hover:text-white">Cancel</Button>
-            <Button onClick={doRenameSetlist} disabled={!renameTarget?.currentName.trim()} className="h-12 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-[10px] uppercase tracking-widest">Rename</Button>
+            <Button onClick={() => setRenameTarget(null)} variant="ghost" className="h-11 px-6 rounded-xl text-studio-muted hover:text-studio-foreground">Cancel</Button>
+            <Button onClick={doRenameSetlist} disabled={!renameTarget?.currentName.trim()} className="h-11 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-[10px] uppercase tracking-widest">Rename</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
-        <AlertDialogContent className="max-w-md bg-slate-950 border-white/10 text-white rounded-[2rem] p-8 shadow-2xl">
+        <AlertDialogContent className="max-w-md bg-studio-surface border-studio-border text-studio-foreground rounded-[2rem] p-8 shadow-2xl">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-xl font-black uppercase tracking-tight">Delete Setlist?</AlertDialogTitle>
-            <AlertDialogDescription className="text-slate-400 font-medium">
+            <AlertDialogDescription className="text-studio-muted font-medium">
               This will permanently delete this setlist and all its song associations. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-6">
-            <AlertDialogCancel className="h-12 px-6 rounded-xl bg-white/10 text-white hover:bg-white/20 border-none font-black text-[10px] uppercase tracking-widest">Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={doDeleteSetlist} className="h-12 px-6 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-[10px] uppercase tracking-widest">Delete</AlertDialogAction>
+            <AlertDialogCancel className="h-11 px-6 rounded-xl bg-studio-raised text-studio-foreground hover:bg-studio-border border-none font-black text-[10px] uppercase tracking-widest">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={doDeleteSetlist} className="h-11 px-6 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-[10px] uppercase tracking-widest">Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -9,12 +9,10 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { ProductFooter } from "@/components/SupportBanner";
-import { useTheme } from '@/hooks/use-theme';
 
 const Landing = () => {
   const navigate = useNavigate();
   const { session } = useAuth();
-  const { theme } = useTheme();
 
   const features = [
     {
@@ -60,8 +58,9 @@ const Landing = () => {
           <span className="font-black uppercase tracking-tighter text-foreground text-xl">Gig Studio <span className="text-indigo-600">Pro</span></span>
         </div>
         <div className="flex items-center gap-6">
-          <a href="#features" className="text-sm font-bold text-muted-foreground hover:text-foreground transition-colors">Features</a>
-          <Button 
+          <a href="#features" className="hidden text-sm font-bold text-muted-foreground hover:text-foreground transition-colors sm:inline">Features</a>
+          <a href="/privacy" className="hidden text-sm font-bold text-muted-foreground hover:text-foreground transition-colors sm:inline">Privacy</a>
+          <Button
             onClick={() => navigate(session ? '/dashboard' : '/login')}
             className="bg-indigo-600 text-white hover:bg-indigo-700 font-black uppercase tracking-widest text-[10px] h-10 px-6 rounded-xl shadow-lg shadow-indigo-600/20"
           >
@@ -71,7 +70,7 @@ const Landing = () => {
       </nav>
 
       {/* Hero Section */}
-      <section className="pt-40 pb-20 px-6 relative overflow-hidden">
+      <section className="pt-32 pb-16 px-6 relative overflow-hidden md:pt-40 md:pb-20">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-indigo-600/20 blur-[120px] rounded-full pointer-events-none" />
         
         <div className="max-w-7xl mx-auto text-center relative z-10">
@@ -102,9 +101,9 @@ const Landing = () => {
       </section>
 
       {/* Features Grid */}
-      <section id="features" className="py-40 px-6 bg-background relative scroll-mt-20">
+      <section id="features" className="py-20 px-6 bg-background relative scroll-mt-20 md:py-32">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-24">
+          <div className="text-center mb-12 md:mb-20">
             <h2 className="text-[10px] font-black uppercase tracking-[0.5em] text-indigo-400 mb-4">Professional Ecosystem</h2>
             <h3 className="text-4xl md:text-6xl font-black uppercase tracking-tight text-foreground">Built for the Stage</h3>
           </div>
@@ -124,16 +123,17 @@ const Landing = () => {
       </section>
 
       {/* CTA Section */}
-      <section className="py-40 px-6 text-center relative overflow-hidden">
+      <section className="py-20 px-6 text-center relative overflow-hidden md:py-32">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-indigo-600/30 blur-[150px] rounded-full pointer-events-none" />
         
         <div className="max-w-3xl mx-auto relative z-10">
           <h3 className="text-4xl md:text-7xl font-black uppercase tracking-tight text-foreground mb-8">Ready to play?</h3>
           <p className="text-xl text-muted-foreground mb-12 font-medium">Build your repertoire, sync it across your devices, and take it to the stage.</p>
-          <Button 
+          {/* Was bg-white on the page background: invisible in light mode. */}
+          <Button
             size="lg"
             onClick={() => navigate(session ? '/dashboard' : '/login')}
-            className="bg-white text-indigo-600 hover:bg-slate-100 h-16 px-12 rounded-2xl font-black uppercase tracking-widest text-sm shadow-2xl shadow-white/10"
+            className="bg-indigo-600 text-white hover:bg-indigo-700 h-16 px-12 rounded-2xl font-black uppercase tracking-widest text-sm shadow-2xl shadow-indigo-600/30"
           >
             Create My Studio Account
           </Button>
@@ -152,6 +152,11 @@ const Landing = () => {
             </div>
             <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">© {new Date().getFullYear()} Gig Studio Pro</p>
           </div>
+          <nav aria-label="Legal" className="flex items-center gap-6 text-sm font-bold">
+            <a href="#features" className="text-muted-foreground hover:text-foreground transition-colors">Features</a>
+            <a href="/privacy" className="text-muted-foreground hover:text-foreground transition-colors">Privacy</a>
+            <a href="/terms" className="text-muted-foreground hover:text-foreground transition-colors">Terms</a>
+          </nav>
         </div>
         <ProductFooter />
       </footer>

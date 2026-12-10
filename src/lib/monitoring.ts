@@ -17,7 +17,16 @@ export const initMonitoring = (): void => {
         dsn: DSN,
         environment: import.meta.env.MODE,
         release: import.meta.env.VITE_APP_VERSION as string | undefined,
-        sendDefaultPii: false,
+        // Sentry v11 replaced `sendDefaultPii` with `dataCollection`:
+        // collect no user info, cookies, headers or bodies automatically.
+        // The only user data ever sent is the id set via setMonitoringUser.
+        dataCollection: {
+          userInfo: false,
+          cookies: false,
+          httpHeaders: false,
+          httpBodies: [],
+          urlQueryParams: false,
+        },
         tracesSampleRate: 0,
       });
       return Sentry;

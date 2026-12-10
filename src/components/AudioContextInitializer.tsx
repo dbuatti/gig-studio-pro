@@ -17,7 +17,10 @@ function isContextUsable(): boolean {
 }
 
 function recreateToneContext() {
-  try { (Tone.getContext() as any).close?.(); } catch { /* context may already be closed */ }
+  try {
+    const raw = Tone.getContext().rawContext;
+    if (raw.state !== 'closed') void (raw as AudioContext).close();
+  } catch { /* context may already be closed */ }
   Tone.setContext(new (Tone.Context)());
 }
 

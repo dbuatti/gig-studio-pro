@@ -27,7 +27,7 @@ import { PDFDocumentProxy } from 'pdfjs-dist/types/src/display/api';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
 import SheetReaderAudioPlayer from '@/components/SheetReaderAudioPlayer';
-import { sortSongsByStrategy } from '@/utils/SetlistGenerator';
+import { sortSongsByStrategy, type FlowStrategy } from '@/utils/SetlistGenerator';
 import { useDrag } from '@use-gesture/react';
 import { animated } from '@react-spring/web';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -272,7 +272,7 @@ const AuditReaderMode: React.FC = () => {
         } else if (sortMode === 'work') {
           filteredSongs.sort((a, b) => calculateReadiness(a) - calculateReadiness(b));
         } else if (sortMode.startsWith('energy') || sortMode === 'zig-zag' || sortMode === 'wedding-ramp') {
-          filteredSongs = sortSongsByStrategy(filteredSongs, sortMode as any);
+          filteredSongs = sortSongsByStrategy(filteredSongs, sortMode as FlowStrategy);
         }
       }
 

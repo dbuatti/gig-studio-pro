@@ -63,6 +63,29 @@ export default defineConfig(() => ({
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        // Split stable vendor code out of the entry chunk (was a single
+        // 1.3 MB / 389 kB-gzip bundle) so app-only changes don't bust the
+        // whole cache, and the browser can cache React/Supabase for weeks.
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return undefined;
+          if (id.includes("@supabase")) return "supabase";
+          if (id.includes("pdfjs-dist") || id.includes("react-pdf")) return "pdf";
+          if (id.includes("@radix-ui")) return "radix";
+          if (
+            id.includes("/react/") ||
+            id.includes("/react-dom/") ||
+            id.includes("react-router") ||
+            id.includes("@tanstack/react-query")
+          ) return "react-vendor";
+          if (id.includes("/tone/") || id.includes("meyda") || id.includes("web-audio-beat-detector")) return "audio";
+          return "vendor";
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

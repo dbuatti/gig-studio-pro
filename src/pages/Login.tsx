@@ -80,6 +80,13 @@ const Login = () => {
         </CardContent>
       </Card>
 
+      <p className="mt-6 text-center text-xs text-muted-foreground">
+        By continuing you agree to our{' '}
+        <a href="/terms" className="font-bold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">Terms</a>
+        {' '}and{' '}
+        <a href="/privacy" className="font-bold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">Privacy Policy</a>.
+      </p>
+
     </div>
   );
 };

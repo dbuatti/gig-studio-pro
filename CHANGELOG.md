@@ -2,6 +2,24 @@
 
 All notable changes to Gig Studio Pro are documented here.
 
+## General uplift — health, UI/UX/IA
+
+### Health
+
+- Typecheck is clean again: Sentry v11 removed `sendDefaultPii`, replaced with `dataCollection` (no user info, cookies, headers or bodies collected automatically).
+- Lint errors fixed (11 `any`s in the gig planner, audit reader and audio initializer replaced with real types); 0 errors, 36 warnings remain (shadcn fast-refresh notices and a few hook-dependency warnings left intentionally — fixing those changes behaviour).
+- Entry bundle split into cached vendor chunks (react, supabase, radix, audio, pdf): the entry chunk dropped from 1.3 MB to ~50 kB.
+- Removed the unused, render-blocking iframe-resizer CDN script from `index.html`.
+- `supabase/.temp/` gitignored (it was tracked and churned on every CLI run).
+
+### UI/UX/IA
+
+- Dashboard: the redundant "Welcome Back + date" block above the header is gone, and the Reader — the primary stage surface — is now a prominent button in the header instead of being buried in the repertoire tab and floating dock.
+- Light mode fixes: the dashboard title was hardcoded white, the setlist dialogs were hardcoded dark slate, and the landing page's main CTA was a white button on a white background. All now use the studio theme tokens.
+- The `xs:` breakpoint never actually existed (it was defined under `container.screens`, which creates no variants), so every `xs:` class was dead; it is now a real screen.
+- Landing and login: Privacy/Terms are now linked from the nav, footer and under the sign-in card, where people actually look for them; landing section padding tightened on phones.
+- `color-scheme: light/dark` set from the theme so native controls and scrollbars match.
+
 ## Launch prep (market readiness)
 
 - Admin and maintenance tools (the admin panel, /debug, /emergency-cleanup and bulk audio refresh) are hidden from everyone except the owner.

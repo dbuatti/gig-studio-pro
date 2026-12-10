@@ -11,6 +11,17 @@ export default {
   ],
   prefix: "",
   theme: {
+    // Real responsive breakpoint (the one under `container.screens` below
+    // only sizes the container; it never created an `xs:` variant, so every
+    // `xs:` class in the app was dead).
+    screens: {
+      xs: "475px",
+      sm: "640px",
+      md: "768px",
+      lg: "1024px",
+      xl: "1280px",
+      "2xl": "1536px",
+    },
     container: {
       center: true,
       padding: "2rem",

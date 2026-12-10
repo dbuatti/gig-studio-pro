@@ -38,3 +38,6 @@ scripts/
 
 # Vercel
 .vercel/
+
+# Supabase CLI local state (was tracked and churned on every CLI run)
+supabase/.temp/
